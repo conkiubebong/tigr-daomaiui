@@ -1,7 +1,7 @@
 {
   "name": "tigr-daomaiui",
   "description": "Build native interfaces using Tigr widgets, layout and rendering.",
-  "latest": "v0.2.8",
+  "latest": "v0.2.9",
   "versions": {
     "v0.2.6": {
       "url": "https://github.com/conkiubebong/tigr-daomaiui/releases/download/v0.2.6/tigr-daomaiui-v0.2.6.zip",
@@ -18,6 +18,12 @@
     "v0.2.8": {
       "url": "https://github.com/conkiubebong/tigr-daomaiui/releases/download/v0.2.8/tigr-daomaiui-v0.2.8.zip",
       "sha256": "e33ffdd9ad0c4c7f9d9ecafbcaa0cffda1ddc78006797aac5f1ec1b723c4888b",
+      "date": "2026-12-13",
+      "dependencies": {}
+    },
+    "v0.2.9": {
+      "url": "https://github.com/conkiubebong/tigr-daomaiui/releases/download/v0.2.9/tigr-daomaiui-v0.2.9.zip",
+      "sha256": "f0a98d747bef8eafc58913ba7bc8a30e459e4d1b7ed0553c5c396212301cec9f",
       "date": "2026-12-13",
       "dependencies": {}
     }

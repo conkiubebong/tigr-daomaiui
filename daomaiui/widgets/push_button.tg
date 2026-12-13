@@ -54,7 +54,7 @@ def dcl_push_button(ui: Ui, label: str, opts: int, checked: bool, cls: str = "")
     y = ui.ay
     if sty:
         dss_box_begin(ui, x, y, w, h)        # ONO-0451
-    ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+    ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "button")
     fired = ui.last.clicked
     if (opts & DCL_BTN_DEFAULT) != 0 and ui.is_enabled() and ui.focus_id == 0 and ui.key_count(DUI_KEY_ENTER) > 0:
         fired = True

@@ -71,7 +71,7 @@ def dct_tool_box_page(ui: Ui, title: str, icon: int) -> bool:
     y = ui.ay
     if hsty:
         dss_box_begin(ui, x, y, w, h)
-    ui.interact(pid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+    ui.interact(pid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "tool_box_page")
     if ui.last.clicked:
         is_open = not is_open
         if multi:

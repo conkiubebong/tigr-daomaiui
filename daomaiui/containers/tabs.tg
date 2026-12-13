@@ -232,7 +232,7 @@ def _dct_tabs(ui: Ui, tid: int, titles: list[str], icons: list[int], marks: list
     if v < 0 and n > 0:
         v = 0
     # the bar's background: hover-only, it holds the wheel and stops the pointer
-    ui.interact(tid, x, y, w, h, DUI_SENSE_HOVER)
+    ui.interact(tid, x, y, w, h, DUI_SENSE_HOVER, "tab_bar")
     over_bar = _dct_pointer_over(ui, x, y, w, h)
     line = _dct_line(ui)
     page_col = ui.style.col_panel
@@ -303,7 +303,7 @@ def _dct_tabs(ui: Ui, tid: int, titles: list[str], icons: list[int], marks: list
         sense = DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS
         if movable:
             sense = sense | DUI_SENSE_DRAG
-        ui.interact(tab_id, tx, ty, tw, th, sense)
+        ui.interact(tab_id, tx, ty, tw, th, sense, "tab")
         hov = ui.last.hovered
         if ui.last.press_began or ui.last.clicked:
             v = i
@@ -363,7 +363,7 @@ def _dct_tabs(ui: Ui, tid: int, titles: list[str], icons: list[int], marks: list
             cid = dui_hash_int(tab_id, 7)
             bx = tx + tw - pad // 2 - cb
             by = ty + (th - cb) // 2
-            ui.interact(cid, bx, by, cb, cb, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+            ui.interact(cid, bx, by, cb, cb, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "tab_close")
             chov = ui.last.hovered
             if ui.last.clicked:
                 closed = i
@@ -498,7 +498,7 @@ def _dct_tab_button(ui: Ui, bid: int, x: int, y: int, bs: int, cross: int, verti
     bsty = _dct_style(ui, "tab-bar::button", "", "button", bid, _dct_st(ui, bid, False))
     if bsty:
         dss_box_begin(ui, x + 2, y + 2, w - 4, h - 4)
-    ui.interact(bid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+    ui.interact(bid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "button")
     clicked = ui.last.clicked
     ink = ui.style.col_text_dim
     if bsty:

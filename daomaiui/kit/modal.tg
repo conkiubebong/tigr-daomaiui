@@ -36,11 +36,11 @@ def _dk_modal_sheet(ui: Ui, mwid: int, name: str, title: str, cls: str, x: int, 
     mid = dui_hash_str(mwid, "##close")
     cst = dss_state(ui, mid, False)
     if dss_part(ui, "modal::close", cls, name, mid, cst, cx, cy, cs, cs):
-        ui.interact(mid, cx, cy, cs, cs, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+        ui.interact(mid, cx, cy, cs, cs, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "button")
         dk_icon(ui, DK_ICON_CLOSE, cx * 256 + cs * 128, cy * 256 + cs * 128, ui.px(16) * 256, dss_color_or(ink))
         dss_box_end(ui)
     else:
-        ui.interact(mid, cx, cy, cs, cs, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+        ui.interact(mid, cx, cy, cs, cs, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "button")
         dk_icon(ui, DK_ICON_CLOSE, cx * 256 + cs * 128, cy * 256 + cs * 128, ui.px(16) * 256, ink)
     if ui.last.clicked:
         ui.close_modal()
@@ -83,7 +83,7 @@ def dk_begin_modal(ui: Ui, name: str, title: str, w_pt: int, cls: str = "") -> b
     cx = x + w - cs - ui.px(12)
     cy = y + (hh - cs) // 2
     mid = dui_hash_str(dui_hash_str(0x4D44, name), "##close")
-    ui.interact(mid, cx, cy, cs, cs, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+    ui.interact(mid, cx, cy, cs, cs, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "button")
     a1 = ui.anim_id(mid, 1)
     ht = ui.animate_bool(a1, ui.last.hovered, ui.style.anim_fast_ms)
     if ht > 0:

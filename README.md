@@ -93,6 +93,44 @@ ui.paint_image(logo, x * 256, y * 256, w * 256, h * 256, 0, 0xFFFFFFFF, 1)
 
 `tigr-image` is only needed to build code that imports `daomaiui.render.images_png`.
 
+## Debug inspector (opt-in)
+
+Lets an outside tool read the widgets and visible text of a running app. Read
+only. It is compiled in only when imported, and needs `tigr-net` (the MCP server
+also needs `tigr-json`).
+
+```tigr
+from daomaiui.debug.server import UiDebugServer
+
+dbg = UiDebugServer(8765, "my-token")      # the token is optional
+# in the frame loop, after ui.end_frame():
+dbg.poll(ui)                               # never blocks
+```
+
+Give `UiWindow.poll` a finite wait (for example 50 ms) so that requests are
+served while the UI is idle.
+
+```sh
+curl -H "Authorization: Bearer my-token" http://127.0.0.1:8765/snapshot
+```
+
+The server listens on `127.0.0.1` only and rejects foreign `Host` headers. The
+snapshot gives each interactive widget's kind (`button`, `checkbox`, `slider`,
+`text_field`, ...), rectangle, click/drag/focus senses, hover/active/focus state
+and the text painted inside it, plus all visible text. A custom widget names its
+kind with `ui.interact(wid, x, y, w, h, sense, "my_kind")`; without one it shows
+as `unknown`, and `ui.area` shows as `custom`.
+
+For MCP clients (Windows), build the stdio server and register it:
+
+```sh
+daomai build modules/tigr-daomaiui/daomaiui/debug/mcp/main.tg --release -o daomaiui-mcp.exe
+```
+
+```json
+{"mcpServers": {"daomaiui": {"command": "daomaiui-mcp.exe", "args": ["8765", "my-token"]}}}
+```
+
 ## Test
 
 From this repository, check out any dependency repos beside it and run the release-profile test.
@@ -777,7 +815,7 @@ Each heading is a dotted import path. Import a top-level function with `from <pa
 - `din_mask_text(mask: str, value: str) -> str` — The value of a masked field without its blank characters.
 - `din_mask_complete(mask: str, value: str) -> bool` — Validate that the value fills all required positions of the supplied mask.
 - `din_icon(ui: Ui, kind: int, cx: int, cy: int, size: int, color: int, bg: int)` — Icon `kind` centred on (cx, cy), `size` across, all 24.8: the DK_ICON_* of dui_kit plus DIN_ICON_*; `bg` is the colour under it (the eye is cut out of it).
-- `din_line_edit(ui: Ui, label: str, text: str, o: DinLineOpts, cls: str = "") -> str` — Render and process a single-line text field using the supplied options.
+- `din_line_edit(ui: Ui, label: str, text: str, o: DinLineOpts, cls: str = "") -> str` — Render and process a single-line text field. Set `o.centered = True` to center text and placeholders that fit inside the field. Longer text scrolls horizontally.
 
 ### `daomaiui.inputs.numbers`
 

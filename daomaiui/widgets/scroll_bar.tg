@@ -87,7 +87,7 @@ def dcl_scroll_bar(ui: Ui, label: str, offset: int, content: int, view: int, lin
     if sty:
         dss_box_begin(ui, x, y, w, h)
     # --- end ONO-0451 ---
-    ui.interact(wid, tx, ty, tw, th, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS)
+    ui.interact(wid, tx, ty, tw, th, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS, "scroll_bar")
     hov_track = ui.last.hovered or ui.last.pressed
     pp = ui.pointer_x
     t0 = tx
@@ -139,14 +139,14 @@ def dcl_scroll_bar(ui: Ui, label: str, offset: int, content: int, view: int, lin
         if vertical:
             ax1 = x
             ay1 = y + h - t
-        ui.interact(a0id, ax0, ay0, t, t, DUI_SENSE_HOVER | DUI_SENSE_DRAG)
+        ui.interact(a0id, ax0, ay0, t, t, DUI_SENSE_HOVER | DUI_SENSE_DRAG, "scroll_button")
         hov_a0 = ui.last.hovered or ui.last.pressed
         prs_a0 = ui.last.pressed
         n0 = _dcl_repeat(ui, a0id, prs_a0, ui.last.press_began)
         if ui.last.press_began:
             n0 = 1
         v = v - line * n0
-        ui.interact(a1id, ax1, ay1, t, t, DUI_SENSE_HOVER | DUI_SENSE_DRAG)
+        ui.interact(a1id, ax1, ay1, t, t, DUI_SENSE_HOVER | DUI_SENSE_DRAG, "scroll_button")
         hov_a1 = ui.last.hovered or ui.last.pressed
         prs_a1 = ui.last.pressed
         n1 = _dcl_repeat(ui, a1id, prs_a1, ui.last.press_began)

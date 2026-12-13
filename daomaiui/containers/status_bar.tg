@@ -188,7 +188,7 @@ def dct_status_bar_end(ui: Ui, grip: bool):
         gx = x + w - h
         gid = dui_hash_str(sid, "##grip")
         # drawn first: ui.last stays the grip's response
-        ui.interact(gid, gx, y, h, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG)
+        ui.interact(gid, gx, y, h, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG, "resize_handle")
         if ui.last.hovered or ui.last.dragged:
             ui.set_cursor(DUI_CURSOR_RESIZE_NWSE)
         dot = ui.px(2)

@@ -210,7 +210,7 @@ def dcl_rich_label(ui: Ui, markup: str, cls: str = "") -> int:
             sense = DUI_SENSE_HOVER | DUI_SENSE_CLICK
             if k3 == 0 or tl[k3 - 1] != tl[k3]:
                 sense = sense | DUI_SENSE_FOCUS
-            ui.interact(dui_hash_int(wid, k3), x0 + tx[k3], y0 + tline[k3] * lh, w3, lh, sense)
+            ui.interact(dui_hash_int(wid, k3), x0 + tx[k3], y0 + tline[k3] * lh, w3, lh, sense, "link")
             if ui.last.hovered or ui.last.pressed or ui.last.focused:
                 hov_link = tl[k3]
             if ui.last.clicked:

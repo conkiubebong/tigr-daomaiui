@@ -156,6 +156,8 @@ class Ui:
     hits: list[int]
     prev_hits: list[int]
     id_clashes: int          # widgets that reused an id this frame (a bug)
+    kind_ids: list[int]      # widgets of this frame that named their kind ...
+    kinds: list[str]         # ... and the kind, parallel (read by daomaiui.debug)
     # --- ONO-0444: transform stack (xform_push / xform_pop; DESIGN.md 3.13) ---
     xf_depth: int            # open transforms (0 inside a layer begun under one)
     xf_slot: int             # slot of the transform in force, 0 = none; stored in
@@ -550,6 +552,8 @@ class Ui:
         self.clicked_id = 0
         self.hits = []
         self.prev_hits = []
+        self.kind_ids = []
+        self.kinds = []
         # --- ONO-0444 ---
         self.xf_depth = 0
         self.xf_slot = 0
@@ -614,6 +618,10 @@ class Ui:
             self.prev_hits.append(v)
         nh: list[int] = []
         self.hits = nh
+        ki: list[int] = []
+        self.kind_ids = ki
+        ks: list[str] = []
+        self.kinds = ks
         pk: list[int] = []
         self.prev_hit_keys = pk
         for v in self.hit_keys:
@@ -1831,7 +1839,7 @@ class Ui:
         if self.dis_depth > 0:
             self.last.set_enabled(False)
 
-    def interact(self, wid: int, x: int, y: int, w: int, h: int, sense: int):
+    def interact(self, wid: int, x: int, y: int, w: int, h: int, sense: int, kind: str = ""):
         """Register widget `wid` at the given rectangle (pixels) and compute
         its response for this frame into `self.last`. Paints nothing. Every
         interactive widget, built-in or custom, calls this exactly once per
@@ -1891,6 +1899,9 @@ class Ui:
         self.hits.append(sense + self.xf_slot * 256)     # (ONO-0444: transform slot in the high bits)
         self.hit_keys.append(self.lay_key)
         self.hit_owners.append(self.lay_owner)
+        if kind != "":
+            self.kind_ids.append(wid)
+            self.kinds.append(kind)
 
         inside = self.pointer_present and self.pointer_x >= vx and self.pointer_y >= vy and self.pointer_x < vx1 and self.pointer_y < vy1
         top = inside and self.hot_id == wid
@@ -1969,7 +1980,7 @@ class Ui:
             ui.draw.rect(ui.last.x, ui.last.y, ui.last.w, ui.last.h, fill, 0)"""
         wid = self.make_id(label)
         self.allocate(w, h)
-        self.interact(wid, self.ax, self.ay, w, h, sense)
+        self.interact(wid, self.ax, self.ay, w, h, sense, "custom")
         return self.last.clicked
 
     def set_cursor(self, cursor: int):
@@ -2342,7 +2353,7 @@ class Ui:
         selection), `clicked`, `secondary_clicked`. The band is painted by
         the toolkit above the items of its layer."""
         wid = self.make_id(label)
-        self.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_DRAG | DUI_SENSE_DRAG_THROUGH)
+        self.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_DRAG | DUI_SENSE_DRAG_THROUGH, "drag_select")
         if self.last.drag_started:
             self.sel_ax = self.press_x - x
             self.sel_ay = self.press_y - y
@@ -2802,7 +2813,7 @@ class Ui:
         b = len(self.layouts) - _DUI_LAY_STRIDE
         if self.layouts[b] == DUI_DIR_VERTICAL:
             self.layouts[b + 4] = self.layouts[b + 4] - self.px(self.style.spacing_pt)
-        self.interact(wid, self.ax, self.ay, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+        self.interact(wid, self.ax, self.ay, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "selectable")
         x = self.last.x
         y = self.last.y
         if self.style.kit_look:
@@ -2863,7 +2874,7 @@ class Ui:
                 if ch > h:
                     h = ch
         self.allocate(w, h)
-        self.interact(wid, self.ax, self.ay, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+        self.interact(wid, self.ax, self.ay, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "button")
         x = self.last.x
         y = self.last.y
         if framed:
@@ -2905,7 +2916,7 @@ class Ui:
         if self.style.kit_look:
             w = kb + gap + tw
         self.allocate(w, box)
-        self.interact(wid, self.ax, self.ay, w, box, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+        self.interact(wid, self.ax, self.ay, w, box, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "checkbox")
         value = checked
         if self.last.clicked:
             value = not checked
@@ -2978,7 +2989,7 @@ class Ui:
         w = tw + 2 * self.px(self.style.pad_x_pt)
         h = self._row_height()
         self.allocate(w, h)
-        self.interact(wid, self.ax, self.ay, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+        self.interact(wid, self.ax, self.ay, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "collapsing")
         self.last.set_changed(self.last.clicked)
         if self.last.clicked:
             is_open = not is_open
@@ -3021,7 +3032,7 @@ class Ui:
         if self.style.kit_look:
             w = kb + gap + tw
         self.allocate(w, box)
-        self.interact(wid, self.ax, self.ay, w, box, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+        self.interact(wid, self.ax, self.ay, w, box, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "radio")
         result = current
         if self.last.clicked:
             result = value
@@ -3085,7 +3096,7 @@ class Ui:
         self.allocate(w, h)
         x = self.ax
         y = self.ay
-        self.interact(wid, x, y, cw, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS)
+        self.interact(wid, x, y, cw, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS, "slider")
         d = h - 2 * (h // 6)             # knob diameter
         if self.style.kit_look:
             d = self.px(self.style.slider_knob_pt)
@@ -3301,7 +3312,7 @@ class Ui:
         self.allocate(w, h)
         x = self.ax
         y = self.ay
-        self.interact(wid, x, y, fw, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS)
+        self.interact(wid, x, y, fw, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS, "text_field")
         if self.last.hovered:
             self.out.set_cursor(DUI_CURSOR_TEXT)
         focused = self.last.focused
@@ -3417,7 +3428,7 @@ class Ui:
         self.allocate(w, h)
         x = self.ax
         y = self.ay
-        self.interact(sid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG)
+        self.interact(sid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG, "scroll_area")
         sx = self.mem_get(sid, DUI_MEM_SCROLL_X, 0)
         sy = self.mem_get(sid, DUI_MEM_SCROLL_Y, 0)
         cw = self.mem_get(sid, DUI_MEM_CONTENT_W, 0)
@@ -3531,7 +3542,7 @@ class Ui:
     def _scrollbar(self, bid: int, horizontal: bool, tx: int, ty: int, tw: int, th: int, content: int, view: int, offset: int) -> int:
         """One scrollbar occupying the track (tx, ty, tw, th). Returns the
         offset after the user's dragging."""
-        self.interact(bid, tx, ty, tw, th, DUI_SENSE_HOVER | DUI_SENSE_DRAG)
+        self.interact(bid, tx, ty, tw, th, DUI_SENSE_HOVER | DUI_SENSE_DRAG, "scroll_bar")
         track = th
         p = self.pointer_y - ty
         if horizontal:
@@ -3900,8 +3911,8 @@ class Ui:
         # The whole window stops the pointer from reaching what is under it;
         # the title bar on top of that is the drag handle.
         bid = dui_hash_str(wid, "##body")
-        self.interact(bid, x, y, w, total_h, DUI_SENSE_HOVER)
-        self.interact(wid, x, y, w, title_h, DUI_SENSE_HOVER | DUI_SENSE_DRAG)
+        self.interact(bid, x, y, w, total_h, DUI_SENSE_HOVER, "window")
+        self.interact(wid, x, y, w, title_h, DUI_SENSE_HOVER | DUI_SENSE_DRAG, "window_title")
         tfill = self.style.col_title
         if self.last.pressed:
             tfill = self.style.col_widget_active
@@ -3939,7 +3950,7 @@ class Ui:
             cid = dui_hash_str(wid, "##close")
             cx = x + w - inset - cb
             cy = y + inset
-            self.interact(cid, cx, cy, cb, cb, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+            self.interact(cid, cx, cy, cb, cb, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "window_close")
             if self.last.pressed:
                 self.draw.rect(cx, cy, cb, cb, self.style.col_widget_active, r)
             elif self.last.hovered:
@@ -4148,10 +4159,10 @@ class Ui:
             y = 0
         self._layer_begin(DUI_LAYER_MODAL + idx, mid)
         sid = dui_hash_str(mid, "##scrim")
-        self.interact(sid, 0, 0, self.screen_w, self.screen_h, DUI_SENSE_HOVER)
+        self.interact(sid, 0, 0, self.screen_w, self.screen_h, DUI_SENSE_HOVER, "scrim")
         self.draw.rect(0, 0, self.screen_w, self.screen_h, self.style.col_scrim, 0)
         bid = dui_hash_str(mid, "##body")
-        self.interact(bid, x, y, w, h, DUI_SENSE_HOVER)
+        self.interact(bid, x, y, w, h, DUI_SENSE_HOVER, "modal")
         if self.style.kit_look:
             # [ONO-0403] three-layer dialog shadow, dialog fill, 2 px border, radius 8
             rm = self.px(self.style.radius_modal_pt) * 256
@@ -4302,7 +4313,7 @@ class Ui:
         self._layer_begin(DUI_LAYER_POPUP + depth, pid)
         # The panel stops the pointer from reaching what is under it.
         bid = dui_hash_str(pid, "##body")
-        self.interact(bid, x, y, w, h, DUI_SENSE_HOVER)
+        self.interact(bid, x, y, w, h, DUI_SENSE_HOVER, "popup")
         if self.skin_popup:
             pass                     # ONO-0477: the caller paints the panel (a style sheet)
         elif self.style.kit_look:
@@ -4436,7 +4447,7 @@ class Ui:
         self.allocate(w, h)
         x = self.ax
         y = self.ay
-        self.interact(wid, x, y, cw, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+        self.interact(wid, x, y, cw, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "combo")
         hovered = self.last.hovered
         pressed = self.last.pressed
         clicked = self.last.clicked

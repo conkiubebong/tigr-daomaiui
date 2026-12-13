@@ -16,7 +16,7 @@ def _dcl_page_btn(ui: Ui, wid: int, x: int, y: int, s: int, text: str, kind: int
     3 = next, 4 = last. True when clicked. [ONO-0451] With `sty`, part
     `pagination::page` (`:checked` for the current page)."""
     part = sty and dss_part(ui, "pagination::page", cls, label, wid, dss_state(ui, wid, current), x, y, s, s)
-    ui.interact(wid, x, y, s, s, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+    ui.interact(wid, x, y, s, s, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "page_button")
     hov = ui.last.hovered or ui.last.pressed
     t1 = _dcl_hover_t(ui, wid, hov)
     r = ui.px(ui.style.radius_pt) * 256

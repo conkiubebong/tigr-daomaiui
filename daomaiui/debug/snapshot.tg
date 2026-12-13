@@ -1,0 +1,121 @@
+"""Read-only JSON snapshot of the last finished frame of a `Ui`.
+
+Only imported when a program asks for it: the core does not depend on it."""
+
+from daomaiui.core.context import Ui, DUI_SENSE_CLICK, DUI_SENSE_DRAG, DUI_SENSE_FOCUS
+from daomaiui.core.types import DUI_CMD_CLIP, DUI_CMD_TEXT
+
+
+def dui_debug_json_str(s: str) -> str:
+    out: list[str] = ['"']
+    for ch in s:
+        c = ord(ch)
+        if ch == '"' or ch == "\\":
+            out.append("\\" + ch)
+        elif c == 10:
+            out.append("\\n")
+        elif c == 13:
+            out.append("\\r")
+        elif c == 9:
+            out.append("\\t")
+        elif c < 32:
+            digits = "0123456789abcdef"
+            out.append("\\u00" + digits[c // 16] + digits[c % 16])
+        else:
+            out.append(ch)
+    out.append('"')
+    return "".join(out)
+
+
+def _bool(v: bool) -> str:
+    if v:
+        return "true"
+    return "false"
+
+
+def _rect(x: int, y: int, w: int, h: int) -> str:
+    return '"x":' + str(x) + ',"y":' + str(y) + ',"w":' + str(w) + ',"h":' + str(h)
+
+
+def dui_debug_snapshot(ui: Ui) -> str:
+    """The widgets and visible text of the last frame, in device pixels. Call it
+    between `end_frame` and the next `begin_frame`. Password fields appear as
+    they are painted (masked). Text under a transform is reported in its
+    untransformed coordinates."""
+    assert not ui.in_frame, "dui_debug_snapshot needs a finished frame"
+
+    # visible text runs: (string index, x, y, w, h)
+    runs: list[int] = []
+    cx = 0
+    cy = 0
+    cw = ui.screen_w
+    ch = ui.screen_h
+    i = 0
+    n = len(ui.draw.cmds)
+    while i < n:
+        kind = ui.draw.cmds[i]
+        x = ui.draw.cmds[i + 1]
+        y = ui.draw.cmds[i + 2]
+        w = ui.draw.cmds[i + 3]
+        h = ui.draw.cmds[i + 4]
+        if kind == DUI_CMD_CLIP:
+            cx = x
+            cy = y
+            cw = w
+            ch = h
+        elif kind == DUI_CMD_TEXT:
+            if x < cx + cw and y < cy + ch and x + w > cx and y + h > cy:
+                runs.append(ui.draw.cmds[i + 6])
+                runs.append(x)
+                runs.append(y)
+                runs.append(w)
+                runs.append(h)
+        i += 8
+
+    texts: list[str] = []
+    r = 0
+    while r < len(runs):
+        s = ui.draw.strs[runs[r]]
+        texts.append('{"text":' + dui_debug_json_str(s) + "," + _rect(runs[r + 1], runs[r + 2], runs[r + 3], runs[r + 4]) + "}")
+        r += 5
+
+    widgets: list[str] = []
+    k = 0
+    while k < len(ui.hits):
+        wid = ui.hits[k]
+        x = ui.hits[k + 1]
+        y = ui.hits[k + 2]
+        w = ui.hits[k + 3]
+        h = ui.hits[k + 4]
+        sense = ui.hits[k + 5] % 256
+        inside: list[str] = []
+        r = 0
+        while r < len(runs):
+            mx = runs[r + 1] + runs[r + 3] // 2
+            my = runs[r + 2] + runs[r + 4] // 2
+            if mx >= x and my >= y and mx < x + w and my < y + h:
+                inside.append(dui_debug_json_str(ui.draw.strs[runs[r]]))
+            r += 5
+        name = "unknown"
+        r = 0
+        while r < len(ui.kind_ids):
+            if ui.kind_ids[r] == wid:
+                name = ui.kinds[r]
+            r += 1
+        item = '{"id":' + str(wid) + ',"kind":' + dui_debug_json_str(name) + "," + _rect(x, y, w, h)
+        item += ',"layer":' + str(ui.hit_keys[k // 6])
+        item += ',"click":' + _bool((sense & DUI_SENSE_CLICK) != 0)
+        item += ',"drag":' + _bool((sense & DUI_SENSE_DRAG) != 0)
+        item += ',"focusable":' + _bool((sense & DUI_SENSE_FOCUS) != 0)
+        item += ',"hovered":' + _bool(ui.hot_id == wid)
+        item += ',"active":' + _bool(ui.active_id == wid)
+        item += ',"focused":' + _bool(ui.focus_id == wid)
+        item += ',"texts":[' + ",".join(inside) + "]}"
+        widgets.append(item)
+        k += 6
+
+    head = '{"frame":' + str(ui.frame_no)
+    head += ',"screen":{"w":' + str(ui.screen_w) + ',"h":' + str(ui.screen_h) + ',"scale_permille":' + str(ui.scale_permille) + "}"
+    head += ',"pointer":{"x":' + str(ui.pointer_x) + ',"y":' + str(ui.pointer_y) + ',"present":' + _bool(ui.pointer_present) + "}"
+    head += ',"id_clashes":' + str(ui.id_clashes)
+    return head + ',"widgets":[' + ",".join(widgets) + '],"texts":[' + ",".join(texts) + "]}"

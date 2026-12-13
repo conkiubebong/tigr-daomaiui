@@ -635,7 +635,7 @@ def _ddl_files_pathbar(ui: Ui, st: DdlFiles, rowh: int):
         ui.push_id_int(9999)
         wid = ui.make_id("seg")
         lw = dui_text_width("...", font) + 2 * pad
-        ui.interact(wid, x, by, lw, rowh, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+        ui.interact(wid, x, by, lw, rowh, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "button")
         if ui.last.hovered:
             ui.paint_rrect(x * 256, (by + 2) * 256, lw * 256, (rowh - 4) * 256, 4 * 256, ui.style.col_menu_hover)
         ui.paint_text(x + pad, by + (rowh - th) // 2, "...", font, ui.style.col_text2)
@@ -649,7 +649,7 @@ def _ddl_files_pathbar(ui: Ui, st: DdlFiles, rowh: int):
         ui.push_id_int(i)
         wid2 = ui.make_id("seg")
         w2 = widths[i]
-        ui.interact(wid2, x, by, w2, rowh, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+        ui.interact(wid2, x, by, w2, rowh, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "button")
         ink = ui.style.col_text
         if ui.last.hovered:
             ui.paint_rrect(x * 256, (by + 2) * 256, w2 * 256, (rowh - 4) * 256, 4 * 256, ui.style.col_menu_hover)
@@ -711,7 +711,7 @@ def _ddl_files_view(ui: Ui, id: str, st: DdlFiles, fw_pt: int, h_pt: int, rowh: 
                 cw = mw
             ui.push_id_int(c)
             hid = ui.make_id("hdr")
-            ui.interact(hid, cx, hy, cw, rowh, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+            ui.interact(hid, cx, hy, cw, rowh, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "column_header")
             if ui.last.hovered:
                 ui.paint_rrect(cx * 256, hy * 256, cw * 256, rowh * 256, 3 * 256, ui.style.col_menu_hover)
             lab = "Name"
@@ -832,7 +832,7 @@ def _ddl_files_view(ui: Ui, id: str, st: DdlFiles, fw_pt: int, h_pt: int, rowh: 
     cy0 = ui.ay
     cw0 = ui.aw
     ui.mem_set(k, _DDL_K_C, cw0)
-    ui.interact(lid, cx0, cy0, cw0, total, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+    ui.interact(lid, cx0, cy0, cw0, total, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "list")
     focused = ui.last.focused
     if focused:
         ui.mem_set(lid, 9201, 1)

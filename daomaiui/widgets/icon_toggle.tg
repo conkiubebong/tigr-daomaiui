@@ -23,7 +23,7 @@ def dcl_icon_toggle(ui: Ui, label: str, icon_off: int, icon_on: int, on: bool, c
             ic = ui.style.col_accent
         ic = dss_color_or(ic)
         dss_box_begin(ui, bx, by, bw, bh)
-        ui.interact(wid, bx, by, bw, bh, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+        ui.interact(wid, bx, by, bw, bh, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "toggle")
         nv = on
         if ui.last.clicked:
             nv = not on
@@ -39,7 +39,7 @@ def dcl_icon_toggle(ui: Ui, label: str, icon_off: int, icon_on: int, on: bool, c
     ui.allocate(s, s)
     x = ui.ax
     y = ui.ay
-    ui.interact(wid, x, y, s, s, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+    ui.interact(wid, x, y, s, s, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "toggle")
     v = on
     if ui.last.clicked:
         v = not on

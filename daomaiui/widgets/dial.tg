@@ -56,7 +56,7 @@ def dcl_dial(ui: Ui, label: str, value: int, lo: int, hi: int, step: int, opts: 
         acc = dss_color_or(acc)
         dss_box_begin(ui, x, y, s, s)
     # --- end ONO-0451 ---
-    ui.interact(wid, x, y, s, s, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS)
+    ui.interact(wid, x, y, s, s, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS, "dial")
     wrap = (opts & DCL_DIAL_WRAP) != 0
     rng = hi - lo
     period = rng + 1

@@ -29,7 +29,7 @@ def dk_chip(ui: Ui, label: str, selected: bool, dot: int, cls: str = "") -> bool
         bx = ui.ax
         by = ui.ay
         dss_box_begin(ui, bx, by, cw, ch)
-        ui.interact(wid, bx, by, cw, ch, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+        ui.interact(wid, bx, by, cw, ch, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "chip")
         ink = ui.style.col_text2
         if selected:
             ink = ui.style.col_on_accent
@@ -50,7 +50,7 @@ def dk_chip(ui: Ui, label: str, selected: bool, dot: int, cls: str = "") -> bool
     ui.allocate(w, h)
     x = ui.ax
     y = ui.ay
-    ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+    ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "chip")
     hov = ui.last.hovered or ui.last.pressed
     a1 = ui.anim_id(wid, 1)
     ht = ui.animate_bool(a1, hov, ui.style.anim_fast_ms)

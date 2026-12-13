@@ -50,14 +50,14 @@ def _ddl_modal_styled(ui: Ui, id: str, title: str, w_pt: int, cls: str) -> bool:
     dss_begin(ui, "dialog::scrim", cls, id, sid, 0)
     if dss_styled():
         dss_box_begin(ui, 0, 0, sw, sh)
-        ui.interact(sid, 0, 0, sw, sh, DUI_SENSE_HOVER)
+        ui.interact(sid, 0, 0, sw, sh, DUI_SENSE_HOVER, "scrim")
         dss_box_end(ui)
     else:
-        ui.interact(sid, 0, 0, sw, sh, DUI_SENSE_HOVER)
+        ui.interact(sid, 0, 0, sw, sh, DUI_SENSE_HOVER, "scrim")
         ui.draw.rect(0, 0, sw, sh, ui.style.col_scrim, 0)
     dss_begin(ui, "dialog", cls, id, bid, 0)
     dss_box_begin(ui, x, y, w, h)
-    ui.interact(bid, x, y, w, h, DUI_SENSE_HOVER)
+    ui.interact(bid, x, y, w, h, DUI_SENSE_HOVER, "modal")
     cx = dss_content_x()
     cy = dss_content_y()
     cw = dss_content_w()

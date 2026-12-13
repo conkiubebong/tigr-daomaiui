@@ -56,7 +56,7 @@ def dcl_slider_ex(ui: Ui, label: str, value: int, lo: int, hi: int, step: int, p
     if sty:
         dss_box_begin(ui, x, y, w, h)
     # --- end ONO-0451 ---
-    ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS)
+    ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS, "slider")
     rng = hi - lo
     span = length - d
     a0 = x + d // 2

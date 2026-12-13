@@ -112,7 +112,7 @@ def dct_menu_begin(ui: Ui, title: str) -> bool:
         th0 = _dct_g(ui, mr + 9)
         dss_box_begin(ui, cx, ty0, bw, th0)
     _dct_s(ui, mr + 5, cx + bw)
-    ui.interact(tid, cx, ty0, bw, th0, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+    ui.interact(tid, cx, ty0, bw, th0, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "menu_title")
     clicked = ui.last.clicked
     hovered = ui.last.hovered
     open_i = ui.mem_get(mb, _DCT_K_A, -1)
@@ -212,7 +212,7 @@ def _dct_mpanel_end(ui: Ui):
         w = minw
     h = cy - y + pad
     ui.begin_layer(_DCT_LAYER_MENU + 2 * level, mb)
-    ui.interact(dui_hash_str(pid, "##body"), x, y, w, h, DUI_SENSE_HOVER)
+    ui.interact(dui_hash_str(pid, "##body"), x, y, w, h, DUI_SENSE_HOVER, "menu")
     r = ui.px(ui.style.radius_pt)
     if msty:
         dss_box_begin(ui, x, y, w, h)
@@ -298,7 +298,7 @@ def _dct_mitem(ui: Ui, label: str, shortcut: str, icon: int, kind: int, state: b
     sense = DUI_SENSE_HOVER
     if enabled:
         sense = DUI_SENSE_HOVER | DUI_SENSE_CLICK
-    ui.interact(iid, rx, cy, rw, rh, sense)
+    ui.interact(iid, rx, cy, rw, rh, sense, "menu_item")
     hovered = ui.last.hovered
     clicked = ui.last.clicked
     hk = _DCT_K_ITEMC + level

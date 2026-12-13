@@ -283,7 +283,7 @@ def _dvw_header_run(ui: Ui, h: DvwHeader, hid: int, x: int, y: int, w: int, hh: 
     h.resized = False
     h.moved = False
     h.clicked_col = -1
-    ui.interact(hid, x, y, w, hh, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_DRAG)
+    ui.interact(hid, x, y, w, hh, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_DRAG, "header")
     hovered = ui.last.hovered
     pressed = ui.last.pressed
     began = ui.last.press_began

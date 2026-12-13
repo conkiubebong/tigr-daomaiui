@@ -42,7 +42,7 @@ def _dk_menu_row_sheet(ui: Ui, wid: int, label: str, icon: int, hint: str, dange
     x = ui.ax
     y = ui.ay
     dss_box_begin(ui, x, y, w, h)
-    ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+    ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "menu_item")
     cx = dss_content_x()
     cy = dss_content_y()
     cww = dss_content_w()
@@ -95,7 +95,7 @@ def dk_menu_row(ui: Ui, label: str, icon: int, hint: str, danger: bool, cls: str
     ui.add_space_px(0 - ui.px(ui.style.spacing_pt))
     x = ui.ax
     y = ui.ay
-    ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+    ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "menu_item")
     hov = ui.last.hovered or ui.last.pressed
     fg = ui.style.col_text
     ic = ui.style.col_icon

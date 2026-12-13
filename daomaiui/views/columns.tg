@@ -191,7 +191,7 @@ def dvw_columns_begin(ui: Ui, cv: DvwColumns, label: str, w_pt: int, h_pt: int, 
             cv.h = h
         dss_scope_begin("column-view", cls, label, dss_state(ui, cv.vid, False) & (DSS_FOCUS | DSS_DISABLED))
         cv.scoped = True
-    ui.interact(cv.vid, cv.x, cv.y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+    ui.interact(cv.vid, cv.x, cv.y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "column_view")
     cv.focused = ui.last.focused
     enabled = ui.last.enabled
     began = ui.last.press_began

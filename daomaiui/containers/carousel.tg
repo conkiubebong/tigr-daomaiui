@@ -47,7 +47,7 @@ def dct_carousel_begin(ui: Ui, label: str, count: int, current: int, w_pt: int, 
         cur = count - 1
     if cur < 0:
         cur = 0
-    ui.interact(cid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_DRAG_THROUGH | DUI_SENSE_FOCUS)
+    ui.interact(cid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_DRAG_THROUGH | DUI_SENSE_FOCUS, "carousel")
     hovered = ui.last.contains_pointer
     dragging = ui.last.dragged
     travel = ui.last.drag_total_x
@@ -112,7 +112,7 @@ def _dct_round_btn(ui: Ui, bid: int, cx: int, cy: int, rad: int, direction: int)
     asty = _dct_style(ui, "carousel::arrow", "", "arrow", bid, _dct_st(ui, bid, False))
     if asty:
         dss_box_begin(ui, cx - rad, cy - rad, 2 * rad, 2 * rad)
-    ui.interact(bid, cx - rad, cy - rad, 2 * rad, 2 * rad, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+    ui.interact(bid, cx - rad, cy - rad, 2 * rad, 2 * rad, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "button")
     clicked = ui.last.clicked
     if asty:
         _dct_arrow(ui, cx, cy, rad, direction, dss_color(ui))
@@ -156,7 +156,7 @@ def dct_carousel_end(ui: Ui):
         dcx = dx0 + i * step
         did = dui_hash_int(cid, 500 + i)
         dsty = _dct_style(ui, "carousel::dot", "", "dot", did, _dct_st(ui, did, i == cur))
-        ui.interact(did, dcx - step // 2, dy - step // 2, step, step, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+        ui.interact(did, dcx - step // 2, dy - step // 2, step, step, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "page_dot")
         if ui.last.clicked:
             nxt = i
         if dsty:

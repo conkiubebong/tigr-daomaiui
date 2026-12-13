@@ -389,7 +389,7 @@ def ddl_color_picker(ui: Ui, label: str, st: DdlColor, show_alpha: bool, cls: st
     x = ui.ax
     y = ui.ay
     sid = ui.make_id("##sv")
-    ui.interact(sid, x, y, sv, sv, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS)
+    ui.interact(sid, x, y, sv, sv, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS, "color_area")
     ns = st.s
     nv = st.v
     if ui.last.pressed:
@@ -425,7 +425,7 @@ def ddl_color_picker(ui: Ui, label: str, st: DdlColor, show_alpha: bool, cls: st
     # hue bar
     hx = x + sv + gap
     hid = ui.make_id("##hue")
-    ui.interact(hid, hx, y, hw, sv, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS)
+    ui.interact(hid, hx, y, hw, sv, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS, "slider")
     nh = st.h
     if ui.last.pressed:
         ry2 = ui.pointer_y - y
@@ -472,7 +472,7 @@ def ddl_color_picker(ui: Ui, label: str, st: DdlColor, show_alpha: bool, cls: st
         ay = ui.ay
         aid = ui.make_id("##alpha")
         aw = sv + gap + hw
-        ui.interact(aid, ax, ay, aw, ah, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS)
+        ui.interact(aid, ax, ay, aw, ah, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS, "slider")
         na = (st.argb >> 24) & 255
         if ui.last.pressed:
             rx3 = ui.pointer_x - ax
@@ -550,7 +550,7 @@ def ddl_color_picker(ui: Ui, label: str, st: DdlColor, show_alpha: bool, cls: st
         cx0 = bx + (i % nb) * (sw + sg)
         cy0 = by + (i // nb) * (sw + sg)
         wid = ui.make_id("##basic" + str(i))
-        ui.interact(wid, cx0, cy0, sw, sw, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+        ui.interact(wid, cx0, cy0, sw, sw, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "color_swatch")
         ui.paint_rrect(cx0 * 256, cy0 * 256, sw * 256, sw * 256, ui.px(5) * 256, _DDL_BASIC[i])
         ui.paint_stroke(cx0 * 256, cy0 * 256, sw * 256, sw * 256, ui.px(5) * 256, 256, DUI_STROKE_INSIDE, ui.style.col_border)
         if ui.last.hovered:
@@ -573,7 +573,7 @@ def ddl_color_picker(ui: Ui, label: str, st: DdlColor, show_alpha: bool, cls: st
         ry0 = ry00 + (i // nr0) * (sw + sg)
         wid2 = ui.make_id("##recent" + str(i))
         if i < nrec:
-            ui.interact(wid2, cx1, ry0, sw, sw, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+            ui.interact(wid2, cx1, ry0, sw, sw, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "color_swatch")
             _ddl_checker(ui, cx1, ry0, sw, sw, ui.px(6))
             ui.paint_rrect(cx1 * 256, ry0 * 256, sw * 256, sw * 256, ui.px(5) * 256, st.recent[i])
             ui.paint_stroke(cx1 * 256, ry0 * 256, sw * 256, sw * 256, ui.px(5) * 256, 256, DUI_STROKE_INSIDE, ui.style.col_border)

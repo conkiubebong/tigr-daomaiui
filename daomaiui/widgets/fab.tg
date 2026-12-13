@@ -33,7 +33,7 @@ def dcl_fab(ui: Ui, label: str, icon: int, cls: str = "") -> bool:
         fc = dss_color_or(ui.style.col_on_accent)
         ff = dss_font_or(ui, font)
         dss_box_begin(ui, fx, fy, fw, fh)
-        ui.interact(wid, fx, fy, fw, fh, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+        ui.interact(wid, fx, fy, fw, fh, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "button")
         if tw > 0 and icon != DK_ICON_NONE:
             ix = fx + (fh - isz) // 2
             dcl_icon(ui, icon, ix * 256 + isz * 128, fy * 256 + fh * 128, isz * 256, fc)
@@ -48,7 +48,7 @@ def dcl_fab(ui: Ui, label: str, icon: int, cls: str = "") -> bool:
     ui.allocate(w, d)
     x = ui.ax
     y = ui.ay
-    ui.interact(wid, x, y, w, d, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+    ui.interact(wid, x, y, w, d, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "button")
     hov = ui.last.hovered or ui.last.pressed
     t1 = _dcl_hover_t(ui, wid, hov)
     t2 = _dcl_press_t(ui, wid, ui.last.pressed)

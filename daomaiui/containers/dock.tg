@@ -156,7 +156,7 @@ def dct_dock_begin(ui: Ui, label: str, title: str, side: int, size_pt: int, cls:
         if dsty_strip:
             dss_box_begin(ui, px_, py, pw, ph)
             ink = dss_color(ui)
-        ui.interact(sid, px_, py, pw, ph, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+        ui.interact(sid, px_, py, pw, ph, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "dock_tab")
         if not dsty_strip:
             if ui.last.hovered:
                 _dct_rect(ui, px_, py, pw, ph, _dct_hover(ui))
@@ -224,7 +224,7 @@ def dct_dock_begin(ui: Ui, label: str, title: str, side: int, size_pt: int, cls:
     hsty = _dct_style(ui, "dock::handle", "", label, hid, _dct_st(ui, hid, False))
     if hsty:
         dss_box_begin(ui, hx, hy, hww, hhh)
-    ui.interact(hid, hx, hy, hww, hhh, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS)
+    ui.interact(hid, hx, hy, hww, hhh, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS, "resize_handle")
     if ui.last.hovered or ui.last.dragged:
         if vertical:
             ui.set_cursor(DUI_CURSOR_RESIZE_V)
@@ -302,7 +302,7 @@ def dct_dock_begin(ui: Ui, label: str, title: str, side: int, size_pt: int, cls:
     bsty = _dct_style(ui, "dock::button", "", "collapse", bid, _dct_st(ui, bid, False))
     if bsty:
         dss_box_begin(ui, bx, by, bs, bs)
-    ui.interact(bid, bx, by, bs, bs, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+    ui.interact(bid, bx, by, bs, bs, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "button")
     if bsty:
         ink = dss_color(ui)
     else:

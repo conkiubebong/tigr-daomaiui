@@ -30,7 +30,7 @@ def dcl_link(ui: Ui, text: str, visited: bool, cls: str = "") -> bool:
         x = dss_content_x()
         y = dss_content_y()
     # --- end ONO-0451 ---
-    ui.interact(wid, ui.ax, ui.ay, aw, ah, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+    ui.interact(wid, ui.ax, ui.ay, aw, ah, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "link")
     hov = ui.last.hovered or ui.last.pressed
     t1 = _dcl_hover_t(ui, wid, hov)
     base = ui.style.col_accent

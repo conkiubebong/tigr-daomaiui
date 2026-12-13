@@ -63,7 +63,7 @@ def dct_nav_rail(ui: Ui, label: str, icons: list[int], labels: list[str], curren
     if msty:
         dss_box_begin(ui, x + ui.px(8), y + ui.px(4), narrow - ui.px(16), item_h - ui.px(8))
         ink = dss_color(ui)
-    ui.interact(mid, x + ui.px(8), y + ui.px(4), narrow - ui.px(16), item_h - ui.px(8), DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+    ui.interact(mid, x + ui.px(8), y + ui.px(4), narrow - ui.px(16), item_h - ui.px(8), DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "button")
     r = ui.px(ui.style.radius_pt)
     if not msty:
         if ui.last.hovered:
@@ -85,7 +85,7 @@ def dct_nav_rail(ui: Ui, label: str, icons: list[int], labels: list[str], curren
     cur = current
     # keyboard on the rail (one focus stop for the whole list)
     fid = dui_hash_str(rid, "##items")
-    ui.interact(fid, x, y + item_h, w, n * item_h, DUI_SENSE_HOVER | DUI_SENSE_FOCUS)
+    ui.interact(fid, x, y + item_h, w, n * item_h, DUI_SENSE_HOVER | DUI_SENSE_FOCUS, "nav_rail")
     if ui.last.focused and n > 0:
         cur = cur + _dct_key(ui, DUI_KEY_DOWN) - _dct_key(ui, DUI_KEY_UP)
         if cur < 0:
@@ -115,7 +115,7 @@ def dct_nav_rail(ui: Ui, label: str, icons: list[int], labels: list[str], curren
         isty = _dct_style(ui, "nav-rail::item", "", ilab, iid, _dct_st(ui, iid, i == cur))
         if isty:
             dss_box_begin(ui, x + ui.px(4), iy + ui.px(4), w - ui.px(8), item_h - ui.px(8))
-        ui.interact(iid, x, iy, w - t, item_h, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+        ui.interact(iid, x, iy, w - t, item_h, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "nav_item")
         if not isty and ui.last.hovered and i != cur:
             _dct_rrect(ui, x + ui.px(4), iy + ui.px(4), w - ui.px(8), item_h - ui.px(8), r, _dct_hover(ui))
         if ui.last.clicked:

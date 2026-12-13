@@ -102,6 +102,9 @@ The core sample and fixture are headless on Windows x64 and Linux x64. The Win32
 - `daomaiui/containers/_shared/width.tg`
 - `daomaiui/core/context.tg`
 - `daomaiui/core/types.tg`
+- `daomaiui/debug/snapshot.tg` (`dui_debug_snapshot`: read-only JSON of the last frame)
+- `daomaiui/debug/server.tg` (`UiDebugServer`; opt-in, needs `tigr-net`)
+- `daomaiui/debug/mcp/main.tg` (MCP stdio server, Windows; needs `tigr-net`, `tigr-json`)
 - `daomaiui/dialogs/about.tg`
 - `daomaiui/dialogs/color.tg`
 - `daomaiui/dialogs/constants.tg`

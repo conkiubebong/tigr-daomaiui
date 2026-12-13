@@ -47,7 +47,7 @@ def dk_check_sheet(ui: Ui, wid: int, label: str, type_name: str, cls: str, value
     x = ui.ax
     y = ui.ay
     dss_box_begin(ui, x, y, w, h)
-    ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+    ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "checkbox")
     v = value
     if ui.last.clicked:
         v = next_value
@@ -120,7 +120,7 @@ def dk_check3(ui: Ui, label: str, value: int, cls: str = "") -> int:
     ui.allocate(w, rh)
     x = ui.ax
     y = ui.ay
-    ui.interact(wid, x, y, w, rh, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+    ui.interact(wid, x, y, w, rh, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "checkbox")
     v = value
     if ui.last.clicked:
         if value == 2:

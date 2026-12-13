@@ -73,7 +73,7 @@ def dk_step_slider(ui: Ui, label: str, idx: int, steps: int, cls: str = "") -> i
     y = ui.ay
     if sty:
         dss_box_begin(ui, x, y, w, h)        # ONO-0451
-    ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS)
+    ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS, "slider")
     kd = ui.px(ui.style.slider_knob_pt)
     x0 = x + kd // 2
     span = w - kd

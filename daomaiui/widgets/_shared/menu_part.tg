@@ -11,7 +11,7 @@ from daomaiui.core.context import DUI_SENSE_CLICK, DUI_SENSE_HOVER, Ui
 # accent, -1 none until hovered), a down arrow. True on click.
 def _dcl_menu_part(ui: Ui, wid: int, x: int, y: int, aw: int, h: int, r: int, fg: int, face: int) -> bool:
     mid = dui_hash_str(wid, "menu")
-    ui.interact(mid, x, y, aw, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+    ui.interact(mid, x, y, aw, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "menu_button")
     hov = ui.last.hovered or ui.last.pressed
     t1 = _dcl_hover_t(ui, mid, hov)
     t2 = _dcl_press_t(ui, mid, ui.last.pressed)

@@ -1120,7 +1120,7 @@ def din_text_area(ui: Ui, label: str, doc: DinTextDoc, o: DinAreaOpts, cls: str 
         doc.top_row = 0
     if doc.cl >= n or doc.al >= n:
         doc.move_to(n - 1, 0, False)
-    ui.interact(wid, x, y, w - sbw, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS)
+    ui.interact(wid, x, y, w - sbw, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS, "text_area")
     hovered = ui.last.hovered
     pressed = ui.last.pressed
     focused = ui.last.focused
@@ -1187,7 +1187,7 @@ def din_text_area(ui: Ui, label: str, doc: DinTextDoc, o: DinAreaOpts, cls: str 
     # the scroll bar (vertical, proportional to lines)
     sx = x + w - sbw
     sid = dui_hash_str(wid, "##vbar")
-    ui.interact(sid, sx, y, sbw, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG)
+    ui.interact(sid, sx, y, sbw, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG, "scroll_bar")
     if ui.last.pressed and n > 1:
         rel = ui.pointer_y - y
         tl = (rel * n) // h

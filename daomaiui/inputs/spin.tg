@@ -162,7 +162,7 @@ def _din_spin(ui: Ui, label: str, value: int, dec: int, lo: int, hi: int, step: 
     y = ui.ay
     _din_sbox(ui, sty, x, y, fw, h)
     bw = (h * 3) // 4
-    ui.interact(wid, x, y, fw - bw, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS)
+    ui.interact(wid, x, y, fw - bw, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS, "spin_box")
     hovered = ui.last.hovered
     focused = ui.last.focused
     pressed = ui.last.pressed

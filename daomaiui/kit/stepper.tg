@@ -36,7 +36,7 @@ def dk_stepper(ui: Ui, label: str, value: int, lo: int, hi: int, step: int, cls:
     if sty:
         dss_box_begin(ui, fx, y, fw, h)
     # --- end ONO-0451 ---
-    ui.interact(fid, fx, y, fw, h, DUI_SENSE_HOVER | DUI_SENSE_FOCUS)
+    ui.interact(fid, fx, y, fw, h, DUI_SENSE_HOVER | DUI_SENSE_FOCUS, "stepper")
     focused = ui.last.focused
     hov = ui.last.hovered
     if focused:

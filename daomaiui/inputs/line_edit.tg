@@ -1031,7 +1031,7 @@ def _din_line_edit_t(ui: Ui, label: str, text: str, o: DinLineOpts, cls: str, tn
     if masked:
         mk.parse(o.mask, o.mask_blank)
         text_in = mk.normalize(text)
-    ui.interact(wid, x, y, fw, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS)
+    ui.interact(wid, x, y, fw, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS, "text_field")
     hovered = ui.last.hovered
     focused = ui.last.focused
     pressed = ui.last.pressed

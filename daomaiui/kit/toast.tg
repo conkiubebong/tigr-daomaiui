@@ -31,7 +31,7 @@ def _dk_toast_sheet(ui: Ui, wid: int, x: int, y: int, w: int, h: int, text: str,
     font = dss_font_or(ui, ui.font_of(13, False))
     ink = dss_color_or(ui.style.col_text)
     dss_box_begin(ui, x, y, w, h)
-    ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+    ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "toast")
     clicked = ui.last.clicked
     cx = dss_content_x()
     cy = dss_content_y()
@@ -67,7 +67,7 @@ def dk_toast(ui: Ui, label: str, text: str, color: int, icon: int, cls: str = ""
     ui.allocate(w, h)
     x = ui.ax
     y = ui.ay
-    ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+    ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "toast")
     _dk_toast_paint(ui, x, y, w, h, text, color, icon)
     return ui.last.clicked
 
@@ -110,7 +110,7 @@ def dk_toast_overlay(ui: Ui, label: str, text: str, color: int, icon: int, shown
         clicked = _dk_toast_sheet(ui, wid, x, y, w, h, text, color, icon)
     else:
         # --- end ONO-0451 ---
-        ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK)
+        ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "toast")
         clicked = ui.last.clicked
         _dk_toast_paint(ui, x, y, w, h, text, color, icon)
     if k < 1000:

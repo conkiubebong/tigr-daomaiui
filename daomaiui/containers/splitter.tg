@@ -104,7 +104,7 @@ def dct_splitter_begin(ui: Ui, label: str, horizontal: bool, shares: list[int], 
             hy = y
             hwid = hw
             hht = h
-        ui.interact(hid, hx, hy, hwid, hht, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS)
+        ui.interact(hid, hx, hy, hwid, hht, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS, "resize_handle")
         hov = ui.last.hovered
         prs = ui.last.pressed
         foc = ui.last.focused

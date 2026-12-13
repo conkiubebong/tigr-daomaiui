@@ -157,7 +157,7 @@ def _dvw_icons_begin(ui: Ui, v: DvwView, label: str, count: int, w_pt: int, h_pt
     gh = ui.grid_h
     if gh < 1:
         gh = 1
-    ui.interact(v.vid, ui.grid_x, ui.grid_y, ui.grid_w, gh, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS)
+    ui.interact(v.vid, ui.grid_x, ui.grid_y, ui.grid_w, gh, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "icon_view")
     v.focused = ui.last.focused
     enabled = ui.last.enabled
     v.hover_row = -1

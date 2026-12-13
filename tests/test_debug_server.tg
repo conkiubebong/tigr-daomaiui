@@ -1,0 +1,55 @@
+"""Inspector over a real loopback socket: snapshot, host check, token."""
+
+from tigr_net import dial
+from daomaiui import Ui, UiInput, dcl_push_button
+from daomaiui.debug.server import UiDebugServer
+
+
+def _get(server: UiDebugServer, ui: Ui, host: str, auth: str) -> str:
+    conn = dial("127.0.0.1:" + str(server.port), 2000)
+    assert conn.err == 0
+    conn.write_text("GET /snapshot HTTP/1.1\r\nHost: " + host + "\r\n" + auth + "\r\n")
+    data: list[u8] = []
+    buf: list[u8] = []
+    i = 0
+    while i < 4096:
+        buf.append(u8(0))
+        i += 1
+    turns = 0
+    while turns < 1000:
+        server.poll(ui)
+        turns += 1
+        if conn.wait_readable(5) == 1:
+            got = conn.try_read(buf, 0, 4096)
+            if got == 0:
+                break
+            i = 0
+            while i < got:
+                data.append(buf[i])
+                i += 1
+    conn.close()
+    data.append(u8(0))
+    return data.decode_utf8()
+
+
+ui = Ui()
+frame = UiInput()
+frame.screen_w = 320
+frame.screen_h = 240
+ui.begin_frame(frame)
+dcl_push_button(ui, "Save", 0, False)
+ui.end_frame()
+
+server = UiDebugServer(0, "s3cret")
+assert server.ok
+host = "127.0.0.1:" + str(server.port)
+auth = "Authorization: Bearer s3cret\r\n"
+
+good = _get(server, ui, host, auth)
+assert good.startswith("HTTP/1.1 200")
+assert '"texts":["Save"]' in good
+assert _get(server, ui, "evil.example", auth).startswith("HTTP/1.1 403")
+assert _get(server, ui, host, "").startswith("HTTP/1.1 401")
+server.close()
+print(good)
+print("OK")

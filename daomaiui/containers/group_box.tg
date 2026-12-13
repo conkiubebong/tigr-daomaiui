@@ -60,6 +60,7 @@ def dct_group_box_begin(ui: Ui, label: str, title: str, checkable: bool, checked
         cid = dui_hash_str(gid, "##check")
         tw = dui_text_width(title, font)
         ui.interact(cid, tx, y, cs + ui.px(6) + tw, title_h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "checkbox")
+        ui.inspect_bool(cid, "checked", checked)
         if ui.last.clicked:
             value = not checked
         ui.last.set_changed(value != checked)
@@ -169,6 +170,7 @@ def _dct_group_styled(ui: Ui, gid: int, label: str, title: str, checkable: bool,
     if checkable:
         cid = dui_hash_str(gid, "##check")
         ui.interact(cid, tx, ty2, csp + tw, th2, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "checkbox")
+        ui.inspect_bool(cid, "checked", checked)
         if ui.last.clicked:
             value = not checked
             ui.request_repaint(0)

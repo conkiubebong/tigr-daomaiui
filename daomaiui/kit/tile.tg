@@ -43,6 +43,7 @@ def dk_tile_image(ui: Ui, label: str, w: int, h: int, state: int, number: str, n
         dss_box_begin(ui, x, y, w, h)
     # --- end ONO-0451 ---
     ui.interact(wid, x, y, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "tile")
+    ui.inspect_bool(wid, "selected", selected)
     hov = ui.last.hovered or ui.last.pressed
     clicked = ui.last.clicked
     rad = ui.px(ui.style.radius_tile_pt) * 256

@@ -156,8 +156,16 @@ class Ui:
     hits: list[int]
     prev_hits: list[int]
     id_clashes: int          # widgets that reused an id this frame (a bug)
-    kind_ids: list[int]      # widgets of this frame that named their kind ...
-    kinds: list[str]         # ... and the kind, parallel (read by daomaiui.debug)
+    # --- debug inspector (daomaiui.debug): nothing below is recorded unless `inspect` is on ---
+    inspect: bool
+    kind_ids: list[int]      # widgets of this frame and their kind, parallel
+    kinds: list[str]
+    label_ids: list[int]     # ids made from a label this frame, parallel
+    labels: list[str]
+    val_ids: list[int]       # widget state: id, key, value, "value is text", parallel
+    val_keys: list[str]
+    vals: list[str]
+    val_text: list[bool]
     # --- ONO-0444: transform stack (xform_push / xform_pop; DESIGN.md 3.13) ---
     xf_depth: int            # open transforms (0 inside a layer begun under one)
     xf_slot: int             # slot of the transform in force, 0 = none; stored in
@@ -552,8 +560,15 @@ class Ui:
         self.clicked_id = 0
         self.hits = []
         self.prev_hits = []
+        self.inspect = False
         self.kind_ids = []
         self.kinds = []
+        self.label_ids = []
+        self.labels = []
+        self.val_ids = []
+        self.val_keys = []
+        self.vals = []
+        self.val_text = []
         # --- ONO-0444 ---
         self.xf_depth = 0
         self.xf_slot = 0
@@ -622,6 +637,18 @@ class Ui:
         self.kind_ids = ki
         ks: list[str] = []
         self.kinds = ks
+        li: list[int] = []
+        self.label_ids = li
+        lbl: list[str] = []
+        self.labels = lbl
+        vi: list[int] = []
+        self.val_ids = vi
+        vk: list[str] = []
+        self.val_keys = vk
+        vv: list[str] = []
+        self.vals = vv
+        vt: list[bool] = []
+        self.val_text = vt
         pk: list[int] = []
         self.prev_hit_keys = pk
         for v in self.hit_keys:
@@ -1502,7 +1529,34 @@ class Ui:
     def make_id(self, label: str) -> int:
         """Widget id = hash(id part of the label) chained on the id stack."""
         part = dui_label_id_part(label)
-        return dui_hash_str(self._seed(), part)
+        wid = dui_hash_str(self._seed(), part)
+        if self.inspect:
+            self.label_ids.append(wid)
+            self.labels.append(label)
+        return wid
+
+    def _inspect(self, wid: int, key: str, value: str, is_text: bool):
+        self.val_ids.append(wid)
+        self.val_keys.append(key)
+        self.vals.append(value)
+        self.val_text.append(is_text)
+
+    def inspect_bool(self, wid: int, key: str, value: bool):
+        """Report widget state to the debug inspector (no-op unless `inspect`)."""
+        if self.inspect:
+            if value:
+                self._inspect(wid, key, "true", False)
+            else:
+                self._inspect(wid, key, "false", False)
+
+    def inspect_int(self, wid: int, key: str, value: int):
+        if self.inspect:
+            self._inspect(wid, key, str(value), False)
+
+    def inspect_str(self, wid: int, key: str, value: str):
+        """Never pass a password or other secret."""
+        if self.inspect:
+            self._inspect(wid, key, value, True)
 
     def push_id_str(self, s: str):
         wid = dui_hash_str(self._seed(), s)
@@ -1899,9 +1953,11 @@ class Ui:
         self.hits.append(sense + self.xf_slot * 256)     # (ONO-0444: transform slot in the high bits)
         self.hit_keys.append(self.lay_key)
         self.hit_owners.append(self.lay_owner)
-        if kind != "":
+        if self.inspect:
             self.kind_ids.append(wid)
             self.kinds.append(kind)
+            if not enabled:
+                self.inspect_bool(wid, "enabled", False)
 
         inside = self.pointer_present and self.pointer_x >= vx and self.pointer_y >= vy and self.pointer_x < vx1 and self.pointer_y < vy1
         top = inside and self.hot_id == wid
@@ -2814,6 +2870,7 @@ class Ui:
         if self.layouts[b] == DUI_DIR_VERTICAL:
             self.layouts[b + 4] = self.layouts[b + 4] - self.px(self.style.spacing_pt)
         self.interact(wid, self.ax, self.ay, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "selectable")
+        self.inspect_bool(wid, "selected", selected)
         x = self.last.x
         y = self.last.y
         if self.style.kit_look:
@@ -2917,6 +2974,7 @@ class Ui:
             w = kb + gap + tw
         self.allocate(w, box)
         self.interact(wid, self.ax, self.ay, w, box, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "checkbox")
+        self.inspect_bool(wid, "checked", checked)
         value = checked
         if self.last.clicked:
             value = not checked
@@ -2990,6 +3048,7 @@ class Ui:
         h = self._row_height()
         self.allocate(w, h)
         self.interact(wid, self.ax, self.ay, w, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "collapsing")
+        self.inspect_bool(wid, "expanded", is_open)
         self.last.set_changed(self.last.clicked)
         if self.last.clicked:
             is_open = not is_open
@@ -3033,6 +3092,7 @@ class Ui:
             w = kb + gap + tw
         self.allocate(w, box)
         self.interact(wid, self.ax, self.ay, w, box, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "radio")
+        self.inspect_bool(wid, "checked", current == value)
         result = current
         if self.last.clicked:
             result = value
@@ -3097,6 +3157,9 @@ class Ui:
         x = self.ax
         y = self.ay
         self.interact(wid, x, y, cw, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS, "slider")
+        self.inspect_int(wid, "value", value)
+        self.inspect_int(wid, "min", lo)
+        self.inspect_int(wid, "max", hi)
         d = h - 2 * (h // 6)             # knob diameter
         if self.style.kit_look:
             d = self.px(self.style.slider_knob_pt)
@@ -3313,6 +3376,7 @@ class Ui:
         x = self.ax
         y = self.ay
         self.interact(wid, x, y, fw, h, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS, "text_field")
+        self.inspect_str(wid, "value", text)
         if self.last.hovered:
             self.out.set_cursor(DUI_CURSOR_TEXT)
         focused = self.last.focused
@@ -4448,6 +4512,9 @@ class Ui:
         x = self.ax
         y = self.ay
         self.interact(wid, x, y, cw, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "combo")
+        self.inspect_int(wid, "value", current)
+        if current >= 0 and current < len(items):
+            self.inspect_str(wid, "value_text", items[current])
         hovered = self.last.hovered
         pressed = self.last.pressed
         clicked = self.last.clicked

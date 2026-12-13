@@ -158,6 +158,7 @@ def din_calendar(ui: Ui, label: str, date: int, o: DinCalOpts, cls: str = "") ->
     gx = x + pad + wn_w
     gy = y + pad + head_h + wd_h
     ui.interact(wid, gx, gy, 7 * cell, 6 * cell, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "calendar")
+    ui.inspect_int(wid, "value", date)
     hovered = ui.last.hovered
     pressed = ui.last.pressed
     clicked = ui.last.clicked

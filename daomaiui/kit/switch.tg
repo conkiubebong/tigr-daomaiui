@@ -28,6 +28,7 @@ def _dk_switch_sheet(ui: Ui, wid: int, label: str, cls: str, on: bool, sw: int, 
     sy = y + (rh - tsh) // 2
     dss_box_begin(ui, x, sy, tsw, tsh)
     ui.interact(wid, x, y, w, rh, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "switch")
+    ui.inspect_bool(wid, "checked", on)
     value = on
     if ui.last.clicked:
         value = not on
@@ -84,6 +85,7 @@ def _dk_switch(ui: Ui, label: str, on: bool, sw: int, sh: int, cls: str) -> bool
     x = ui.ax
     y = ui.ay
     ui.interact(wid, x, y, w, rh, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "switch")
+    ui.inspect_bool(wid, "checked", on)
     value = on
     if ui.last.clicked:
         value = not on

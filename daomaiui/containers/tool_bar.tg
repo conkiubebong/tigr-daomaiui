@@ -155,6 +155,8 @@ def dct_tool_button(ui: Ui, text: str, icon: int, show_text: bool, enabled: bool
     if enabled:
         sense = DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS
     ui.interact(wid, x, y, bw, h, sense, "tool_button")
+    if not enabled:
+        ui.inspect_bool(wid, "enabled", False)
     clicked = ui.last.clicked
     r = ui.px(ui.style.radius_pt)
     ink = ui.style.col_text

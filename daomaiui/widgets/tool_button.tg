@@ -69,6 +69,7 @@ def dcl_tool_button(ui: Ui, label: str, icon: int, opts: int, checked: bool, cls
     if sty:
         dss_box_begin(ui, x, y, mw, h)       # ONO-0451
     ui.interact(wid, x, y, mw, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "tool_button")
+    ui.inspect_bool(wid, "checked", checked)
     fired = ui.last.clicked
     menu_key = ui.last.focused and ui.key_count(DUI_KEY_DOWN) > 0 and arrow_w > 0
     nowc = checked

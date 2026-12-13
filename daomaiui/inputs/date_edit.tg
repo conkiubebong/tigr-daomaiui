@@ -198,6 +198,7 @@ def _din_dt_edit(ui: Ui, label: str, value: int, fmt: str, o: DinDateOpts, tname
     y = ui.ay
     _din_sbox(ui, sty, x, y, fw, h)
     ui.interact(wid, x, y, fw - cbw, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "date_edit")
+    ui.inspect_int(wid, "value", value)
     hovered = ui.last.hovered
     focused = ui.last.focused
     pressed = ui.last.pressed

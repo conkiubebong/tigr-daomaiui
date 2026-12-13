@@ -43,6 +43,7 @@ def dui_debug_snapshot(ui: Ui) -> str:
     they are painted (masked). Text under a transform is reported in its
     untransformed coordinates."""
     assert not ui.in_frame, "dui_debug_snapshot needs a finished frame"
+    # kind, label and state are recorded only while `ui.inspect` is on
 
     # visible text runs: (string index, x, y, w, h)
     runs: list[int] = []
@@ -96,13 +97,35 @@ def dui_debug_snapshot(ui: Ui) -> str:
             if mx >= x and my >= y and mx < x + w and my < y + h:
                 inside.append(dui_debug_json_str(ui.draw.strs[runs[r]]))
             r += 5
-        name = "unknown"
+        name = ""
         r = 0
         while r < len(ui.kind_ids):
             if ui.kind_ids[r] == wid:
                 name = ui.kinds[r]
             r += 1
-        item = '{"id":' + str(wid) + ',"kind":' + dui_debug_json_str(name) + "," + _rect(x, y, w, h)
+        if name == "":
+            name = "unknown"
+        label = ""
+        r = 0
+        while r < len(ui.label_ids):
+            if ui.label_ids[r] == wid:
+                label = ui.labels[r]
+            r += 1
+        state: list[str] = []
+        enabled = True
+        r = 0
+        while r < len(ui.val_ids):
+            if ui.val_ids[r] == wid:
+                if ui.val_keys[r] == "enabled":
+                    enabled = False
+                elif ui.val_text[r]:
+                    state.append(dui_debug_json_str(ui.val_keys[r]) + ":" + dui_debug_json_str(ui.vals[r]))
+                else:
+                    state.append(dui_debug_json_str(ui.val_keys[r]) + ":" + ui.vals[r])
+            r += 1
+        item = '{"id":' + str(wid) + ',"kind":' + dui_debug_json_str(name) + ',"label":' + dui_debug_json_str(label) + "," + _rect(x, y, w, h)
+        item += ',"enabled":' + _bool(enabled)
+        item += ',"state":{' + ",".join(state) + "}"
         item += ',"layer":' + str(ui.hit_keys[k // 6])
         item += ',"click":' + _bool((sense & DUI_SENSE_CLICK) != 0)
         item += ',"drag":' + _bool((sense & DUI_SENSE_DRAG) != 0)

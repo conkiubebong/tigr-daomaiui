@@ -20,6 +20,8 @@ def dcl_color_swatch(ui: Ui, label: str, color: int, size_pt: int, selected: boo
         dss_box_begin(ui, x, y, s, s)
     # --- end ONO-0451 ---
     ui.interact(wid, x, y, s, s, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "color_swatch")
+    ui.inspect_bool(wid, "selected", selected)
+    ui.inspect_int(wid, "value", color)
     hov = ui.last.hovered or ui.last.pressed
     t1 = _dcl_hover_t(ui, wid, hov)
     r = ui.px(4) * 256

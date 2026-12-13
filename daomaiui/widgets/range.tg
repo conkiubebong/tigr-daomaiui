@@ -149,6 +149,9 @@ def dcl_range_slider(ui: Ui, label: str, packed: int, lo: int, hi: int, min_gap:
         ax_ = cross - d // 2
         ay_ = ca - d // 2
     ui.interact(ida, ax_, ay_, d, d, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS, "range_handle")
+    ui.inspect_int(ida, "value", va)
+    ui.inspect_int(ida, "min", lo)
+    ui.inspect_int(ida, "max", hi)
     hov_a = ui.last.hovered or ui.last.pressed
     prs_a = ui.last.pressed
     foc_a = ui.last.focused
@@ -173,6 +176,9 @@ def dcl_range_slider(ui: Ui, label: str, packed: int, lo: int, hi: int, min_gap:
         bx_ = cross - d // 2
         by_ = cb - d // 2
     ui.interact(idb, bx_, by_, d, d, DUI_SENSE_HOVER | DUI_SENSE_DRAG | DUI_SENSE_FOCUS, "range_handle")
+    ui.inspect_int(idb, "value", vb)
+    ui.inspect_int(idb, "min", lo)
+    ui.inspect_int(idb, "max", hi)
     hov_b = ui.last.hovered or ui.last.pressed
     prs_b = ui.last.pressed
     foc_b = ui.last.focused

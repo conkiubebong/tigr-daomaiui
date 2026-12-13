@@ -116,9 +116,15 @@ curl -H "Authorization: Bearer my-token" http://127.0.0.1:8765/snapshot
 
 The server listens on `127.0.0.1` only and rejects foreign `Host` headers. The
 snapshot gives each interactive widget's kind (`button`, `checkbox`, `slider`,
-`text_field`, ...), rectangle, click/drag/focus senses, hover/active/focus state
-and the text painted inside it, plus all visible text. A custom widget names its
-kind with `ui.interact(wid, x, y, w, h, sense, "my_kind")`; without one it shows
+`text_field`, ...), label, rectangle, `enabled`, `state` (such as `checked`,
+`selected`, `value`, `min`, `max`), click/drag/focus senses, hover/active/focus
+and the text painted inside it, plus all visible text.
+
+Details are recorded only while `ui.inspect` is on; `UiDebugServer.poll` turns it
+on, and they appear from the next frame. Password fields report no value (text
+revealed on screen still shows up as painted text). A custom widget names its
+kind with `ui.interact(wid, x, y, w, h, sense, "my_kind")` and reports state with
+`ui.inspect_bool`, `ui.inspect_int` or `ui.inspect_str`; without a kind it shows
 as `unknown`, and `ui.area` shows as `custom`.
 
 For MCP clients (Windows), build the stdio server and register it:

@@ -71,6 +71,7 @@ def _dcl_group(ui: Ui, label: str, current: int, items: list[str], vertical: boo
         if dss_widget(ui, "button-group::button", cls, it, cid, dss_state(ui, cid, i == v)):
             dss_box_begin(ui, cx, cy, bw, h)
             ui.interact(cid, cx, cy, bw, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "segment")
+            ui.inspect_bool(cid, "selected", i == v)
             if ui.last.clicked:
                 v = i
             gf = dss_font_or(ui, font)
@@ -80,6 +81,7 @@ def _dcl_group(ui: Ui, label: str, current: int, items: list[str], vertical: boo
             continue
         # --- end ONO-0451 ---
         ui.interact(cid, cx, cy, bw, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "segment")
+        ui.inspect_bool(cid, "selected", i == v)
         if ui.last.clicked:
             v = i
         hov = ui.last.hovered or ui.last.pressed

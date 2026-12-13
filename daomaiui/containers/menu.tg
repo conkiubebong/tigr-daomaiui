@@ -299,6 +299,8 @@ def _dct_mitem(ui: Ui, label: str, shortcut: str, icon: int, kind: int, state: b
     if enabled:
         sense = DUI_SENSE_HOVER | DUI_SENSE_CLICK
     ui.interact(iid, rx, cy, rw, rh, sense, "menu_item")
+    if kind == 1 or kind == 2:
+        ui.inspect_bool(iid, "checked", state)
     hovered = ui.last.hovered
     clicked = ui.last.clicked
     hk = _DCT_K_ITEMC + level

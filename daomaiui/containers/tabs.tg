@@ -304,6 +304,7 @@ def _dct_tabs(ui: Ui, tid: int, titles: list[str], icons: list[int], marks: list
         if movable:
             sense = sense | DUI_SENSE_DRAG
         ui.interact(tab_id, tx, ty, tw, th, sense, "tab")
+        ui.inspect_bool(tab_id, "selected", i == current)
         hov = ui.last.hovered
         if ui.last.press_began or ui.last.clicked:
             v = i

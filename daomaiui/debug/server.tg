@@ -139,6 +139,9 @@ class UiDebugServer:
         the UI is idle."""
         if not self.ok:
             return
+        if not ui.inspect:
+            ui.inspect = True               # details are recorded from the next frame
+            ui.out.request_repaint(0)
         while len(self.clients) < _MAX_CLIENTS:
             conn = self.listener.try_accept()
             if conn.err != 0:

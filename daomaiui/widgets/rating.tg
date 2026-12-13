@@ -30,6 +30,8 @@ def dcl_rating(ui: Ui, label: str, value: int, stars: int, half: bool, cls: str 
         dss_box_begin(ui, x, y, w, sz)
     # --- end ONO-0451 ---
     ui.interact(wid, x, y, w, sz, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "rating")
+    ui.inspect_int(wid, "value", value)
+    ui.inspect_int(wid, "max", stars)
     hov = ui.last.hovered
     # the value under the pointer
     under = 0

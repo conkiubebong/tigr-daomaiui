@@ -53,6 +53,9 @@ def _ddl_listbox(ui: Ui, label: str, items: list[str], sel: int, w_pt: int, h_pt
     if not listed:
         ui.paint_rrect(bx * 256, by * 256, bw * 256, bh * 256, rr, ui.style.col_field)
     ui.interact(lid, bx, by, bw, bh, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "list")
+    ui.inspect_int(lid, "value", sel)
+    if sel >= 0 and sel < len(items):
+        ui.inspect_str(lid, "value_text", items[sel])
     focused = ui.last.focused
     if focused:
         ui.mem_set(lid, 9201, 1)

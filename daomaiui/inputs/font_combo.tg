@@ -57,6 +57,9 @@ def din_font_combo(ui: Ui, label: str, current: int, names: list[str], font_ids:
     y = ui.ay
     _din_sbox(ui, sty, x, y, fw, h)
     ui.interact(wid, x, y, fw, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK | DUI_SENSE_FOCUS, "combo")
+    ui.inspect_int(wid, "value", current)
+    if current >= 0 and current < len(names):
+        ui.inspect_str(wid, "value_text", names[current])
     hovered = ui.last.hovered
     pressed = ui.last.pressed
     clicked = ui.last.clicked

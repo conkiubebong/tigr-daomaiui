@@ -95,6 +95,7 @@ class DinLineOpts:
     mask: str                # input mask ("" = none), e.g. "000.000.000.000", "AA-9999", "HH:HH:HH;_"
     mask_blank: str          # blank character of the mask when it has no ";c" (default "_")
     select_all_on_focus: bool    # a click that focuses the field selects everything (Tab always does)
+    centered: bool           # center the visible text when its advance fits
     show_message: bool       # a line under the field while the text is not acceptable
     message: str             # that line ("" = generated from the validator)
     width_pt: int            # field width (0 = style.edit_w_pt or set_next_width)
@@ -130,6 +131,7 @@ class DinLineOpts:
         self.mask = ""
         self.mask_blank = ""
         self.select_all_on_focus = False
+        self.centered = False
         self.show_message = True
         self.message = ""
         self.width_pt = 0
@@ -753,6 +755,9 @@ def _din_measure(ui: Ui, o: DinLineOpts, s: str, reveal: bool) -> int:
         return len(s) * _din_dot_w(ui)
     return dui_text_advance(s, ui.font)
 
+def _din_line_offset(o: DinLineOpts, advance: int, view_width: int) -> int:
+    return max(0, view_width - advance) // 2 if o.centered else 0
+
 def _din_index_at(ui: Ui, o: DinLineOpts, s: str, x: int, reveal: bool) -> int:
     if o.echo == DIN_ECHO_NONE:
         return 0
@@ -889,8 +894,14 @@ def _din_line_core(ui: Ui, wid: int, text: str, o: DinLineOpts, tx: int, inner_w
     if hold and not ui.pointer_down:
         ui.mem_set(wid, _DIN_MEM_SA_HOLD, 0)
     if use_ptr:
-        rel = ptr_x - tx + ui.edit.scroll_px
         cur_text = ui.edit.text
+        scroll = ui.edit.scroll_px
+        align = 0
+        if o.centered:
+            advance = _din_measure(ui, o, cur_text, reveal)
+            align = _din_line_offset(o, advance, inner_w)
+            scroll = min(scroll, max(0, advance - inner_w))
+        rel = ptr_x - tx + scroll - align
         idx = _din_index_at(ui, o, cur_text, rel, reveal)
         shift = (ui.modifiers & DUI_MOD_SHIFT) != 0
         if ui.press_started:
@@ -980,6 +991,7 @@ def _din_line_edit_t(ui: Ui, label: str, text: str, o: DinLineOpts, cls: str, tn
         is filled;
       - `select_all_on_focus`: a click that focuses the field selects
         everything (as Tab always does).
+      - `centered`: center the text and placeholder when they fit the field.
     The label is drawn to the right of the field ("##id" for none);
     `ui.last` is the field's rectangle, with `changed` and `submitted`."""
     wid = ui.make_id(label)
@@ -1147,6 +1159,9 @@ def _din_line_edit_t(ui: Ui, label: str, text: str, o: DinLineOpts, cls: str, tn
         cw = 1
     ey = ui.px(2)
     ui.push_clip(tx - cw, y, inner_w + 2 * cw, h)
+    origin = tx
+    if o.centered:
+        origin += _din_line_offset(o, _din_measure(ui, o, value, reveal), inner_w)
     scroll = 0
     if focused:
         scroll = ui.edit.scroll_px
@@ -1160,8 +1175,8 @@ def _din_line_edit_t(ui: Ui, label: str, text: str, o: DinLineOpts, cls: str, tn
         adv_b = _din_measure(ui, o, pre_b, reveal)
         adv_c = _din_measure(ui, o, pre_c, reveal)
         if adv_b > adv_a:
-            ui.paint_rrect((tx - scroll + adv_a) * 256, (ty - ey) * 256, (adv_b - adv_a) * 256, (th + 2 * ey) * 256, 0, sel_col)
-        caret_x = tx - scroll + adv_c - cw
+            ui.paint_rrect((origin - scroll + adv_a) * 256, (ty - ey) * 256, (adv_b - adv_a) * 256, (th + 2 * ey) * 256, 0, sel_col)
+        caret_x = origin - scroll + adv_c - cw
         ih = th + 2 * ey
         iy = ty - ey
         ui.out.set_ime(caret_x, iy, cw, ih)
@@ -1169,9 +1184,12 @@ def _din_line_edit_t(ui: Ui, label: str, text: str, o: DinLineOpts, cls: str, tn
             if _din_caret_on(ui):
                 ui.paint_rrect(caret_x * 256, iy * 256, cw * 256, ih * 256, 0, caret_col)
     if value == empty_value and o.placeholder != "":
-        ui.paint_text(tx, ty, o.placeholder, font, hint_col)
+        hint_x = tx
+        if o.centered:
+            hint_x += _din_line_offset(o, dui_text_advance(o.placeholder, font), inner_w)
+        ui.paint_text(hint_x, ty, o.placeholder, font, hint_col)
     else:
-        _din_paint_value(ui, o, value, tx - scroll, ty, reveal, tcol, tx, tx + inner_w)
+        _din_paint_value(ui, o, value, origin - scroll, ty, reveal, tcol, tx, tx + inner_w)
     ui.pop_clip()
     if lead_w > 0:
         _din_paint_btn_icon(ui, o.lead_icon, x, y, lead_w, h, lf, _din_pn(psty, "line-edit::button"), cls, label, wid, _DIN_SLOT_BTN)

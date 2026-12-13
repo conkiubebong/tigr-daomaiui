@@ -1,0 +1,89 @@
+"""Check centered line-edit drawing and input through ordinary frames."""
+
+from daomaiui import Ui, UiInput
+from daomaiui.core.types import DUI_BTN_PRIMARY, DUI_CMD_RRECT, DUI_CMD_TEXT, DUI_KEY_END, DUI_KEY_LEFT, DUI_MOD_SHIFT
+from daomaiui.inputs.line_edit import DinLineOpts, din_line_edit
+from daomaiui.text.labels import dui_text_advance
+
+
+def frame(ui: Ui, inp: UiInput, options: DinLineOpts, value: str) -> str:
+    inp.time_ms += 16
+    ui.begin_frame(inp)
+    ui.begin_at(20, 20, ui.px(116))
+    ui.set_next_width_fill()
+    updated: str = din_line_edit(ui, "##field", value, options)
+    ui.end_at()
+    ui.end_frame()
+    inp.frame_done()
+    return updated
+
+
+def text_x(ui: Ui, value: str) -> int:
+    for i in range(ui.draw.count()):
+        if ui.draw.kind(i) == DUI_CMD_TEXT and ui.draw.text_of(i) == value:
+            return ui.draw.x(i)
+    return -1
+
+
+def selection_at(ui: Ui, x: int, width: int) -> bool:
+    for i in range(ui.draw.count()):
+        if ui.draw.kind(i) == DUI_CMD_RRECT and ui.draw.color(i) == ui.style.col_select:
+            return ui.draw.x(i) == x * 256 and ui.draw.w(i) == width * 256
+    return False
+
+
+for dpi in [1000, 1250, 1500]:
+    ui = Ui()
+    inp = UiInput()
+    inp.screen_w = 700
+    inp.screen_h = 500
+    inp.scale_permille = dpi
+    opts = DinLineOpts()
+    value: str = "123"
+    frame(ui, inp, opts, value)
+    left: int = 20 + ui.px(ui.style.pad_x_pt)
+    width: int = ui.px(116) - 2 * ui.px(ui.style.pad_x_pt)
+    run: int = dui_text_advance(value, ui.font)
+    origin: int = left + (width - run) // 2
+    assert text_x(ui, value) == left, "the default starts at the left padding"
+
+    opts.centered = True
+    opts.placeholder = "Hint"
+    frame(ui, inp, opts, "")
+    assert text_x(ui, "Hint") == left + (width - dui_text_advance("Hint", ui.font)) // 2, "placeholder is centered"
+    frame(ui, inp, opts, value)
+    assert text_x(ui, value) == origin, "unfocused text is centered"
+
+    first: int = dui_text_advance("1", ui.font)
+    inp.pointer_move(origin + first, 20 + ui.last.h // 2)
+    inp.pointer_button(DUI_BTN_PRIMARY, True)
+    frame(ui, inp, opts, value)
+    inp.pointer_button(DUI_BTN_PRIMARY, False)
+    frame(ui, inp, opts, value)
+    assert ui.edit.cursor == 1, "pointer lands at the centered glyph boundary"
+    assert ui.out.ime_x == origin + first - ui.px(1), "IME and caret share the text origin"
+    inp.modifiers = DUI_MOD_SHIFT
+    inp.key(DUI_KEY_LEFT, True)
+    frame(ui, inp, opts, value)
+    assert selection_at(ui, origin, first), "selection starts at the centered origin"
+    inp.modifiers = 0
+    inp.text("9")
+    value = frame(ui, inp, opts, value)
+    assert value == "923" and ui.edit.cursor == 1, "typing replaces the centered selection"
+    assert text_x(ui, value) == left + (width - dui_text_advance(value, ui.font)) // 2, "edited text is centered in the same frame"
+
+    value = "1234567890123456789012345678901234567890"
+    inp.key(DUI_KEY_END, True)
+    frame(ui, inp, opts, value)
+    assert ui.edit.scroll_px > 0, "overflow scrolls"
+    assert text_x(ui, value) == left - ui.edit.scroll_px, "overflow uses the viewport origin"
+    assert ui.out.ime_x == left + width - ui.px(1), "overflow caret stays at the viewport edge"
+
+    # The caller replaces the long value in the same frame as the click.
+    inp.time_ms += 600
+    inp.pointer_move(origin + first, 20 + ui.last.h // 2)
+    inp.pointer_button(DUI_BTN_PRIMARY, True)
+    frame(ui, inp, opts, "123")
+    assert ui.edit.cursor == 1 and ui.edit.scroll_px == 0, "a newly fitting value ignores stale scrolling"
+
+print("PASS centered text, placeholder, caret, selection, pointer hit testing and overflow at 100%, 125% and 150%")

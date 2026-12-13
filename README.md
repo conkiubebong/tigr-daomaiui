@@ -125,7 +125,18 @@ on, and they appear from the next frame. Password fields report no value (text
 revealed on screen still shows up as painted text). A custom widget names its
 kind with `ui.interact(wid, x, y, w, h, sense, "my_kind")` and reports state with
 `ui.inspect_bool`, `ui.inspect_int` or `ui.inspect_str`; without a kind it shows
-as `unknown`, and `ui.area` shows as `custom`.
+as `unknown`, and `ui.area` shows as `custom`. `ui.inspect_list` reports an
+array and `ui.inspect_label` names a widget whose id has no readable label.
+
+Composite widgets add their own state:
+
+| Widget | `state` |
+| --- | --- |
+| Menu title, item | `expanded`, `role`, `checked`, `highlighted`, `shortcut` |
+| Breadcrumb level | `index`, `current`, `collapsed_from`, `collapsed_to` |
+| Command palette row, search | `index`, `code`, `selected`, `shortcut`, `matches` |
+| Colour picker | `hue`, `saturation`, `value`, `value_text`, `selected` |
+| File dialog list (`label` `files`) | `path`, `count`, `first_visible`, `visible`, `selected`, `view`, `sort`, `descending`, `filter` |
 
 For MCP clients (Windows), build the stdio server and register it:
 

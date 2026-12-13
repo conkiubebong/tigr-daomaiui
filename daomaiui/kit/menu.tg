@@ -72,6 +72,9 @@ def dk_menu_row(ui: Ui, label: str, icon: int, hint: str, danger: bool, cls: str
     type `menu-row` (class `danger` for a danger row when `cls` is empty;
     `color` is the label's and the icon's), part `menu-row::hint`."""
     wid = ui.make_id(label)
+    ui.inspect_bool(wid, "danger", danger)
+    if len(hint) > 0:
+        ui.inspect_str(wid, "hint", hint)
     # --- ONO-0451 ---
     mc = cls
     if danger and len(cls) == 0:

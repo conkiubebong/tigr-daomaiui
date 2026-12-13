@@ -10,6 +10,7 @@ def _dcl_menu_sheet(ui: Ui, wid: int, part: str, cls: str, label: str, x: int, y
     `split-button::menu`) when the sheet styles it: its box, a down arrow
     in its `color`."""
     mid = dui_hash_str(wid, "menu")
+    ui.inspect_label(mid, label)
     if dss_widget(ui, part, cls, label, mid, dss_state(ui, mid, False)):
         dss_box_begin(ui, x, y, aw, h)
         ui.interact(mid, x, y, aw, h, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "menu_button")

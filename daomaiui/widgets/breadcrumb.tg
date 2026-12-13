@@ -95,6 +95,9 @@ def dcl_breadcrumb(ui: Ui, label: str, items: list[str], cls: str = "") -> int:
                 ui.paint_rrect(cx * 256, y * 256, ew * 256, h * 256, ui.px(5) * 256, dui_color_mix(_dcl_clear(ui.style.col_hover), ui.style.col_hover, t1))
                 _dcl_text_in(ui, cx, y, ew, h, "...", fr, dui_color_mix(ui.style.col_text_dim, ui.style.col_accent, t1), 1)
                 ui.focus_ring()
+                ui.inspect_label(mid, "...")
+                ui.inspect_int(mid, "collapsed_from", hide_from)
+                ui.inspect_int(mid, "collapsed_to", hide_to)
                 if ui.last.clicked:
                     res = DCL_CRUMB_MORE
                 cx += ew
@@ -123,6 +126,9 @@ def dcl_breadcrumb(ui: Ui, label: str, items: list[str], cls: str = "") -> int:
                 base = ui.style.col_label
             _dcl_text_in(ui, cx, y, wi2, h, items[i2], f2, dui_color_mix(base, ui.style.col_accent, t2), 1)
             ui.focus_ring()
+        ui.inspect_label(cid, items[i2])
+        ui.inspect_int(cid, "index", i2)
+        ui.inspect_bool(cid, "current", i2 == n - 1)
         if ui.last.clicked:
             res = i2
         cx += wi2

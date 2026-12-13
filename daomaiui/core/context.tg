@@ -1558,6 +1558,19 @@ class Ui:
         if self.inspect:
             self._inspect(wid, key, value, True)
 
+    def inspect_list(self, wid: int, key: str, values: list[str]):
+        """A list of strings, reported as a JSON array under `key`."""
+        if self.inspect:
+            self._inspect(wid, key + "[]", "", False)    # the array, even when empty
+            for v in values:
+                self._inspect(wid, key + "[]", v, True)
+
+    def inspect_label(self, wid: int, label: str):
+        """Name a widget whose id was not made from a readable label."""
+        if self.inspect:
+            self.label_ids.append(wid)
+            self.labels.append(label)
+
     def push_id_str(self, s: str):
         wid = dui_hash_str(self._seed(), s)
         self.id_stack.append(wid)
@@ -4437,6 +4450,7 @@ class Ui:
         """A `selectable` row that also closes the open popup when clicked.
         Returns True on the frame it is clicked."""
         clicked = self.selectable(label, False)
+        self.inspect_str(self.last.id, "role", "menu_item")
         if clicked:
             self.close_popup()
         return clicked
@@ -4478,6 +4492,8 @@ class Ui:
             # The popup stays under its button if the layout moves.
             self.popup_ax = bx
             self.popup_ay = by
+        self.inspect_str(wid, "role", "menu")
+        self.inspect_bool(wid, "expanded", self.popup_id == pid)
         return self._popup_begin(pid)
 
     def end_menu(self):

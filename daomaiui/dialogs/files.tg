@@ -639,6 +639,7 @@ def _ddl_files_pathbar(ui: Ui, st: DdlFiles, rowh: int):
         if ui.last.hovered:
             ui.paint_rrect(x * 256, (by + 2) * 256, lw * 256, (rowh - 4) * 256, 4 * 256, ui.style.col_menu_hover)
         ui.paint_text(x + pad, by + (rowh - th) // 2, "...", font, ui.style.col_text2)
+        ui.inspect_label(wid, "...")
         if ui.last.clicked:
             _ddl_files_request(st, DDL_FREQ_GO, ddl_files_segment_path(st.path, st.sep, first - 1))
         ui.pop_id()
@@ -657,6 +658,8 @@ def _ddl_files_pathbar(ui: Ui, st: DdlFiles, rowh: int):
         if i == ns - 1:
             ink = ui.style.col_label
         ui.paint_text(x + pad, by + (rowh - th) // 2, segs[i], font, ink)
+        ui.inspect_label(wid2, segs[i])
+        ui.inspect_bool(wid2, "current", i == ns - 1)
         if ui.last.clicked:
             _ddl_files_request(st, DDL_FREQ_GO, ddl_files_segment_path(st.path, st.sep, i))
         ui.pop_id()
@@ -730,6 +733,10 @@ def _ddl_files_view(ui: Ui, id: str, st: DdlFiles, fw_pt: int, h_pt: int, rowh: 
                 if st.sort_desc:
                     ys = [(ay0 + a) * 256, (ay0 + a) * 256, (ay0 - a) * 256]
                 ui.paint_polygon(xs, ys, ui.style.col_accent)
+            ui.inspect_label(hid, lab)
+            ui.inspect_bool(hid, "sorted", st.sort_col == c)
+            if st.sort_col == c:
+                ui.inspect_bool(hid, "descending", st.sort_desc)
             if ui.last.clicked:
                 if st.sort_col == c:
                     st.sort_desc = not st.sort_desc
@@ -904,6 +911,41 @@ def _ddl_files_view(ui: Ui, id: str, st: DdlFiles, fw_pt: int, h_pt: int, rowh: 
         ui.paint_stroke(bx * 256, by * 256, bw * 256, bh * 256, rr, 256, DUI_STROKE_INSIDE, ui.style.col_border)
         _ddl_ring(ui, bx, by, bw, bh, focused)
     ui.end_column()
+    if ui.inspect:
+        # the rows are painted by this one widget: report the ones in view
+        first = off2 // rowh
+        last = (off2 + viewh + rowh - 1) // rowh
+        if last > n:
+            last = n
+        visible: list[str] = []
+        v = first
+        while v < last:
+            ev = st.order[v]
+            if st.dirs[ev] == 1:
+                visible.append(st.names[ev] + st.sep)
+            else:
+                visible.append(st.names[ev])
+            v += 1
+        selected: list[str] = []
+        for s2 in st.sel:
+            if s2 >= 0 and s2 < len(st.names):
+                selected.append(st.names[s2])
+        ui.inspect_label(lid, "files")
+        ui.inspect_str(lid, "path", st.path)
+        ui.inspect_int(lid, "count", n)
+        ui.inspect_int(lid, "first_visible", first)
+        ui.inspect_list(lid, "visible", visible)
+        ui.inspect_list(lid, "selected", selected)
+        views: list[str] = ["list", "details"]
+        vi = 0
+        if details:
+            vi = 1
+        ui.inspect_str(lid, "view", views[vi])
+        columns: list[str] = ["name", "size", "modified"]
+        ui.inspect_str(lid, "sort", columns[st.sort_col])
+        ui.inspect_bool(lid, "descending", st.sort_desc)
+        if st.filter >= 0 and st.filter < len(st.filters):
+            ui.inspect_str(lid, "filter", st.filters[st.filter])
     return activated
 
 def _ddl_files(ui: Ui, id: str, st: DdlFiles, title: str, mode: int, cls: str) -> int:

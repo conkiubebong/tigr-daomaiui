@@ -111,17 +111,40 @@ def dui_debug_snapshot(ui: Ui) -> str:
             if ui.label_ids[r] == wid:
                 label = ui.labels[r]
             r += 1
-        state: list[str] = []
+        # one JSON value per key, a later report replacing an earlier one; a key
+        # ending in "[]" is an array and collects its items
+        keys: list[str] = []
+        values: list[str] = []
         enabled = True
         r = 0
         while r < len(ui.val_ids):
             if ui.val_ids[r] == wid:
-                if ui.val_keys[r] == "enabled":
+                key = ui.val_keys[r]
+                if key == "enabled":
                     enabled = False
-                elif ui.val_text[r]:
-                    state.append(dui_debug_json_str(ui.val_keys[r]) + ":" + dui_debug_json_str(ui.vals[r]))
                 else:
-                    state.append(dui_debug_json_str(ui.val_keys[r]) + ":" + ui.vals[r])
+                    value = ui.vals[r]
+                    if ui.val_text[r]:
+                        value = dui_debug_json_str(value)
+                    at = 0
+                    while at < len(keys) and keys[at] != key:
+                        at += 1
+                    if at == len(keys):
+                        keys.append(key)
+                        values.append("")
+                    if key.endswith("[]") and value != "":
+                        if values[at] != "":
+                            value = values[at] + "," + value
+                    values[at] = value
+            r += 1
+        state: list[str] = []
+        r = 0
+        while r < len(keys):
+            key = keys[r]
+            if key.endswith("[]"):
+                state.append(dui_debug_json_str(key[0:len(key) - 2]) + ":[" + values[r] + "]")
+            else:
+                state.append(dui_debug_json_str(key) + ":" + values[r])
             r += 1
         item = '{"id":' + str(wid) + ',"kind":' + dui_debug_json_str(name) + ',"label":' + dui_debug_json_str(label) + "," + _rect(x, y, w, h)
         item += ',"enabled":' + _bool(enabled)

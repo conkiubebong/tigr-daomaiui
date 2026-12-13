@@ -1,0 +1,144 @@
+"""Debug snapshot state of menus, breadcrumb, palette, colour picker, file dialog."""
+
+from daomaiui import Ui, UiInput
+from daomaiui.debug.snapshot import dui_debug_snapshot
+from daomaiui.containers.menu import dct_menu_begin, dct_menu_check, dct_menu_end, dct_menu_item
+from daomaiui.containers.menu_bar import dct_menu_bar_begin, dct_menu_bar_end
+from daomaiui.widgets.breadcrumb import dcl_breadcrumb
+from daomaiui.dialogs.color import DdlColor, ddl_color_picker, ddl_color_set
+from daomaiui.dialogs.palette import DdlPalette, ddl_command_palette, ddl_palette_add, ddl_palette_open
+from daomaiui.dialogs.files import DdlFiles, ddl_fakefs_demo, ddl_fakefs_serve, ddl_file_open, ddl_files_demo_setup, ddl_files_open
+from daomaiui.dialogs.constants import DDL_FMODE_OPEN
+
+
+def _input(n: int, x: int, y: int, down: bool) -> UiInput:
+    frame = UiInput()
+    frame.screen_w = 1000
+    frame.screen_h = 800
+    frame.time_ms = n * 16
+    frame.pointer_x = x
+    frame.pointer_y = y
+    frame.pointer_present = x >= 0
+    return frame
+
+
+def _has(snap: str, part: str):
+    if part not in snap:
+        print(snap)
+        print("MISSING: " + part)
+    assert part in snap
+
+
+# --- breadcrumb and colour picker ---
+ui = Ui()
+ui.inspect = True
+color = DdlColor()
+ddl_color_set(color, 0xFFFF0000)
+path: list[str] = ["Home", "Projects", "Tigr"]
+n = 0
+while n < 3:
+    ui.begin_frame(_input(n, -1, -1, False))
+    dcl_breadcrumb(ui, "path", path)
+    ddl_color_picker(ui, "pick", color, True)
+    ui.end_frame()
+    n += 1
+snap = dui_debug_snapshot(ui)
+_has(snap, '"label":"Tigr"')
+_has(snap, '"index":2,"current":true')
+_has(snap, '"label":"saturation/value"')
+_has(snap, '"hue":0,"saturation":255,"value":255,"value_text":"#FFFF0000"')
+_has(snap, '"label":"alpha"')
+_has(snap, '"label":"Hex"')
+
+# --- menu: open the "File" menu with a click on its title ---
+ui = Ui()
+ui.inspect = True
+
+
+def _menu(ui: Ui):
+    dct_menu_bar_begin(ui, "main", "")
+    if dct_menu_begin(ui, "&File"):
+        dct_menu_item(ui, "&Open", "Ctrl+O", 0, True)
+        dct_menu_item(ui, "&Save", "", 0, False)
+        dct_menu_check(ui, "&Wrap", "", True, True)
+        dct_menu_end(ui)
+    dct_menu_bar_end(ui)
+
+
+ui.begin_frame(_input(0, -1, -1, False))
+_menu(ui)
+ui.end_frame()
+snap = dui_debug_snapshot(ui)
+_has(snap, '"label":"File"')
+_has(snap, '"expanded":false')
+# the title is the hit rectangle that answers clicks
+k = 0
+while k < len(ui.hits) and ui.label_ids.count(ui.hits[k]) == 0:
+    k += 6
+tx = ui.hits[k + 1] + ui.hits[k + 3] // 2
+ty = ui.hits[k + 2] + ui.hits[k + 4] // 2
+n = 1
+while n < 8:
+    frame = _input(n, -1, -1, False)
+    frame.pointer_move(tx, ty)
+    if n == 2:
+        frame.pointer_button(0, True)
+    if n == 3:
+        frame.pointer_button(0, False)
+    ui.begin_frame(frame)
+    _menu(ui)
+    ui.end_frame()
+    n += 1
+snap = dui_debug_snapshot(ui)
+_has(snap, '"expanded":true')
+_has(snap, '"label":"Open"')
+_has(snap, '"role":"command","highlighted":false,"shortcut":"Ctrl+O"')
+_has(snap, '"checked":true,"role":"check"')
+_has(snap, '"label":"Save","x"')
+_has(snap, '"enabled":false')
+_has(snap, '"rows":3')
+# --- command palette ---
+ui = Ui()
+ui.inspect = True
+pal = DdlPalette()
+ddl_palette_add(pal, 7, "Open file", "Ctrl+O")
+ddl_palette_add(pal, 8, "Quit", "")
+ui.begin_frame(_input(0, -1, -1, False))
+ddl_palette_open(ui, "pal", pal)
+ui.end_frame()
+n = 1
+while n < 30:
+    ui.begin_frame(_input(n, -1, -1, False))
+    ddl_command_palette(ui, "pal", pal, "Type a command")
+    ui.end_frame()
+    n += 1
+snap = dui_debug_snapshot(ui)
+_has(snap, '"label":"command palette search"')
+_has(snap, '"matches":2')
+_has(snap, '"label":"Open file"')
+_has(snap, '"index":0,"code":7,"selected":true,"shortcut":"Ctrl+O"')
+
+# --- file dialog ---
+ui = Ui()
+ui.inspect = True
+files = DdlFiles()
+ddl_files_demo_setup(files)
+fake = ddl_fakefs_demo()
+ui.begin_frame(_input(0, -1, -1, False))
+ddl_files_open(ui, "f", files, DDL_FMODE_OPEN, "/home/user", "", False)
+ui.end_frame()
+n = 1
+while n < 30:
+    ddl_fakefs_serve(fake, files)
+    ui.begin_frame(_input(n, -1, -1, False))
+    ddl_file_open(ui, "f", files, "Open")
+    ui.end_frame()
+    n += 1
+snap = dui_debug_snapshot(ui)
+_has(snap, '"label":"files"')
+_has(snap, '"path":"/home/user"')
+_has(snap, '"visible":["')
+_has(snap, '"selected":[]')
+_has(snap, '"view":"details","sort":"name","descending":false')
+_has(snap, '"label":"Name"')
+print("OK")

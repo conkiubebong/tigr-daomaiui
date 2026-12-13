@@ -276,6 +276,7 @@ def _ddl_color_field(ui: Ui, st: DdlColor, k: int, idx: int, label: str, shown_v
     if prev == 1:
         shown = st.texts[idx]
     nt = dk_text_field(ui, "##f" + str(idx), shown, "")
+    ui.inspect_label(ui.last.id, label)
     focused = ui.last.focused
     ui.end_row()
     if focused:
@@ -446,6 +447,16 @@ def ddl_color_picker(ui: Ui, label: str, st: DdlColor, show_alpha: bool, cls: st
     hue_focused = ui.last.focused
     if nh != st.h:
         ddl_color_set_hsv(st, nh, st.s, st.v)
+    if ui.inspect:
+        ui.inspect_label(sid, "saturation/value")
+        ui.inspect_int(sid, "hue", st.h)
+        ui.inspect_int(sid, "saturation", st.s)
+        ui.inspect_int(sid, "value", st.v)
+        ui.inspect_str(sid, "value_text", ddl_color_hex(st.argb, show_alpha))
+        ui.inspect_label(hid, "hue")
+        ui.inspect_int(hid, "value", st.h)
+        ui.inspect_int(hid, "min", 0)
+        ui.inspect_int(hid, "max", 359)
     # paint the square: white -> hue colour, then transparent -> black
     rr = ui.px(4) * 256
     base = ddl_hsv_to_rgb(st.h, 255, 255)
@@ -489,6 +500,10 @@ def ddl_color_picker(ui: Ui, label: str, st: DdlColor, show_alpha: bool, cls: st
         alpha_focused = ui.last.focused
         if na != ((st.argb >> 24) & 255):
             ddl_color_set_alpha(st, na)
+        ui.inspect_label(aid, "alpha")
+        ui.inspect_int(aid, "value", (st.argb >> 24) & 255)
+        ui.inspect_int(aid, "min", 0)
+        ui.inspect_int(aid, "max", 255)
         _ddl_checker(ui, ax, ay, aw, ah, ui.px(6))
         rgb = st.argb & 0xFFFFFF
         ui.paint_gradient(ax * 256, ay * 256, aw * 256, ah * 256, 0, 0, 0, 0, 90 * 256, rgb, 0xFF000000 | rgb)
@@ -556,6 +571,10 @@ def ddl_color_picker(ui: Ui, label: str, st: DdlColor, show_alpha: bool, cls: st
         if ui.last.hovered:
             ui.paint_stroke(cx0 * 256, cy0 * 256, sw * 256, sw * 256, ui.px(5) * 256, 512, DUI_STROKE_INSIDE, ui.style.col_accent)
         ui.focus_ring()
+        if ui.inspect:
+            ui.inspect_label(wid, ddl_color_hex(_DDL_BASIC[i], False))
+            ui.inspect_str(wid, "value_text", ddl_color_hex(_DDL_BASIC[i], False))
+            ui.inspect_bool(wid, "selected", (_DDL_BASIC[i] & 0xFFFFFF) == (st.argb & 0xFFFFFF))
         if ui.last.clicked:
             pick = _DDL_BASIC[i]
         i += 1
@@ -580,6 +599,10 @@ def ddl_color_picker(ui: Ui, label: str, st: DdlColor, show_alpha: bool, cls: st
             if ui.last.hovered:
                 ui.paint_stroke(cx1 * 256, ry0 * 256, sw * 256, sw * 256, ui.px(5) * 256, 512, DUI_STROKE_INSIDE, ui.style.col_accent)
             ui.focus_ring()
+            if ui.inspect:
+                ui.inspect_label(wid2, ddl_color_hex(st.recent[i], show_alpha))
+                ui.inspect_str(wid2, "value_text", ddl_color_hex(st.recent[i], show_alpha))
+                ui.inspect_bool(wid2, "selected", st.recent[i] == st.argb)
             if ui.last.clicked:
                 pick = st.recent[i]
         else:

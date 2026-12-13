@@ -125,6 +125,8 @@ def dct_menu_begin(ui: Ui, title: str) -> bool:
         _dct_menu_open(ui, mb, i, False)
     ui.mem_set(_dct_mtitle_id(mb), _DCT_K_ITEM + i, _dct_mnemonic(title))
     is_open = ui.mem_get(mb, _DCT_K_A, -1) == i
+    ui.inspect_label(tid, text)
+    ui.inspect_bool(tid, "expanded", is_open)
     r = ui.px(ui.style.radius_pt)
     ink = ui.style.col_text
     if isty:
@@ -212,7 +214,10 @@ def _dct_mpanel_end(ui: Ui):
         w = minw
     h = cy - y + pad
     ui.begin_layer(_DCT_LAYER_MENU + 2 * level, mb)
-    ui.interact(dui_hash_str(pid, "##body"), x, y, w, h, DUI_SENSE_HOVER, "menu")
+    body = dui_hash_str(pid, "##body")
+    ui.interact(body, x, y, w, h, DUI_SENSE_HOVER, "menu")
+    ui.inspect_int(body, "level", level)
+    ui.inspect_int(body, "rows", n)
     r = ui.px(ui.style.radius_pt)
     if msty:
         dss_box_begin(ui, x, y, w, h)
@@ -355,6 +360,17 @@ def _dct_mitem(ui: Ui, label: str, shortcut: str, icon: int, kind: int, state: b
     # paint
     r = ui.px(ui.style.radius_pt)
     lit = hl == idx or (kind == 3 and chain == idx and depth >= level + 2)
+    if ui.inspect:
+        ui.inspect_label(iid, text)
+        roles: list[str] = ["command", "check", "radio", "submenu"]
+        ui.inspect_str(iid, "role", roles[kind])
+        ui.inspect_bool(iid, "highlighted", lit)
+        if sw > 0:
+            ui.inspect_str(iid, "shortcut", shortcut)
+        if kind == 3:
+            ui.inspect_bool(iid, "expanded", chain == idx and depth >= level + 2)
+        if not enabled:
+            ui.inspect_bool(iid, "enabled", False)
     ink = ui.style.col_text
     # content box of the row: the whole row, or inside the sheet's padding
     ix = rx

@@ -204,9 +204,12 @@ def ddl_command_palette(ui: Ui, id: str, st: DdlPalette, placeholder: str, cls: 
     ui.set_next_width_fill()
     old = st.query
     st.query = dk_search_field(ui, "##q", st.query, placeholder)
+    qid = ui.last.id
     _ddl_focus_done(ui, id, fid)
     ddl_palette_update(st)
     n = len(st.shown)
+    ui.inspect_label(qid, "command palette search")
+    ui.inspect_int(qid, "matches", n)
     if st.query != old:
         st.sel = 0
         st.top = 0
@@ -269,6 +272,13 @@ def ddl_command_palette(ui: Ui, id: str, st: DdlPalette, placeholder: str, cls: 
         ui.interact(rid, lx, ry, lw, rowh, DUI_SENSE_HOVER | DUI_SENSE_CLICK, "list_item")
         rclick = ui.last.clicked
         rhov = ui.last.hovered
+        if ui.inspect:
+            ui.inspect_label(rid, st.names[ci])
+            ui.inspect_int(rid, "index", st.top + r)
+            ui.inspect_int(rid, "code", st.codes[ci])
+            ui.inspect_bool(rid, "selected", st.top + r == st.sel)
+            if st.keys[ci] != "":
+                ui.inspect_str(rid, "shortcut", st.keys[ci])
         if rsty:
             dss_box_end(ui)
         elif st.top + r == st.sel:

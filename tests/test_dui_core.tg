@@ -1,7 +1,7 @@
 # Headless test of the DaomaiUI core: drives frames of synthetic input
 # through `Ui` and asserts on widget responses and the emitted draw list.
 # No window, no pixels (see test_dui_raster.tg for pixels).
-# See README.md for the headless test command.
+# See daomaiui/docs/developers/testing.md for the test command.
 
 from daomaiui.core.types import UiInput, DUI_CMD_CLIP, DUI_CMD_RECT, DUI_CMD_LINE, DUI_CMD_TEXT, DUI_BTN_PRIMARY, DUI_KEY_TAB, DUI_KEY_ENTER, DUI_MOD_SHIFT, DUI_CURSOR_ARROW, DUI_CURSOR_HAND, DUI_REPAINT_NEVER
 from daomaiui.core.context import Ui

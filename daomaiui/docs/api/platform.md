@@ -1,0 +1,142 @@
+# `daomaiui.platform` API
+
+Each heading is a dotted import path. Import a top-level function with `from <path> import <function>`. Entries written as `Class.method` use an instance of that class. [All packages](README.md)
+
+## `daomaiui.platform.win32`
+
+- `GetModuleHandleW(name: int) -> int` — Return the handle for a loaded module.
+- `lstrcpyW(dst: list[u16], src: list[u16]) -> int` — Copy a null-terminated UTF-16 string to the supplied destination.
+- `lstrlenW(s: int) -> i32` — Return the length of a null-terminated UTF-16 string.
+- `lstrcpynW(dst: list[u16], src: int, n: i32) -> int` — Copy a UTF-16 string into a destination with the given character limit.
+- `RtlMoveMemory(dst: int, src: list[u16], n: int) -> None` — Copy bytes from a UTF-16 buffer into native memory.
+- `memcpy(dst: list[i32], src: int, n: int) -> int` — Copy native memory into the supplied integer buffer.
+- `QueryPerformanceCounter(out: list[int]) -> i32` — Read the high-resolution performance counter.
+- `QueryPerformanceFrequency(out: list[int]) -> i32` — Read the frequency of the high-resolution performance counter.
+- `GlobalAlloc(flags: u32, n: int) -> int` — Allocate a Windows global memory block.
+- `GlobalFree(h: int) -> int` — Free a Windows global memory block.
+- `GlobalLock(h: int) -> int` — Lock a global memory handle and obtain its address.
+- `GlobalUnlock(h: int) -> i32` — Unlock a global memory handle.
+- `GetCommandLineW() -> int` — Return the native UTF-16 command-line pointer.
+- `GetEnvironmentVariableW(name: list[u16], buf: list[u16], size: u32) -> u32` — Read a named environment variable into a UTF-16 buffer.
+- `GetFileAttributesW(name: list[u16]) -> u32` — Read the attributes of a file or directory.
+- `CreateFileW(name: list[u16], access: u32, share: u32, sec: int, disp: u32, flags: u32, templ: int) -> int` — Open or create a file or device using a UTF-16 path.
+- `WriteFile(h: int, buf: list[u8], n: u32, written: list[u32], ov: int) -> i32` — Write bytes to an open Windows handle.
+- `CloseHandle(h: int) -> i32` — Close a Windows object handle.
+- `GetCurrentProcess() -> int` — Return the current process pseudo-handle.
+- `GetProcessTimes(h: int, created: list[int], exited: list[int], kernel: list[int], user: list[int]) -> i32` — Read process creation, exit, kernel and user times.
+- `SetProcessDpiAwarenessContext(ctx: int) -> i32` — Set the process DPI awareness mode.
+- `GetDpiForSystem() -> u32` — Return the system DPI.
+- `GetDpiForWindow(hwnd: int) -> u32` — Return the DPI associated with the specified window.
+- `AdjustWindowRectExForDpi(rc: list[i32], style: u32, menu: i32, ex: u32, dpi: u32) -> i32` — Calculate the outer window rectangle for a client rectangle at the given DPI.
+- `RegisterClassExW(wndclass: list[int]) -> u16` — Register a native window class.
+- `CreateWindowExW(ex: u32, cls: list[u16], title: list[u16], style: u32, x: i32, y: i32, w: i32, h: i32, parent: int, menu: int, inst: int, param: int) -> int` — Create a native window using the supplied styles and parent.
+- `DefWindowProcW(hwnd: int, msg: u32, wparam: int, lparam: int) -> int` — Apply default Windows handling to a window message.
+- `DestroyWindow(hwnd: int) -> i32` — Destroy a native window.
+- `ShowWindow(hwnd: int, cmd: i32) -> i32` — Change the window show state.
+- `SetWindowPos(hwnd: int, after: int, x: i32, y: i32, w: i32, h: i32, flags: u32) -> i32` — Reposition or resize a window and optionally change its stacking order.
+- `SetWindowTextW(hwnd: int, text: list[u16]) -> i32` — Set a window title from UTF-16 text.
+- `GetClientRect(hwnd: int, rc: list[i32]) -> i32` — Read the bounds of the window client area.
+- `ScreenToClient(hwnd: int, pt: list[i32]) -> i32` — Convert screen coordinates to client coordinates.
+- `ClientToScreen(hwnd: int, pt: list[i32]) -> i32` — Convert client coordinates to screen coordinates.
+- `PeekMessageW(msg: list[int], hwnd: int, lo: u32, hi: u32, remove: u32) -> i32` — Inspect or remove a queued window message.
+- `TranslateMessage(msg: list[int]) -> i32` — Translate a virtual-key message into a character message when applicable.
+- `DispatchMessageW(msg: list[int]) -> int` — Dispatch a queued message to its window procedure.
+- `PostMessageW(hwnd: int, msg: u32, wparam: int, lparam: int) -> i32` — Post a message to the window queue.
+- `MsgWaitForMultipleObjectsEx(count: u32, handles: int, ms: u32, wake: u32, flags: u32) -> u32` — Wait for handles or queued input according to the supplied wake mask.
+- `SetTimer(hwnd: int, id: int, ms: u32, proc: int) -> int` — Start a Windows timer.
+- `KillTimer(hwnd: int, id: int) -> i32` — Stop a Windows timer.
+- `GetKeyState(vk: i32) -> i16` — Read the state of a virtual key.
+- `SetCapture(hwnd: int) -> int` — Capture pointer input for the window.
+- `ReleaseCapture() -> i32` — Release pointer capture.
+- `TrackMouseEvent(tme: list[int]) -> i32` — Request mouse tracking notifications.
+- `LoadCursorW(inst: int, name: int) -> int` — Load a native cursor resource.
+- `SetCursor(cursor: int) -> int` — Select a native cursor.
+- `GetDC(hwnd: int) -> int` — Acquire a device context.
+- `ReleaseDC(hwnd: int, dc: int) -> i32` — Release a device context acquired for the window.
+- `BeginPaint(hwnd: int, ps: list[int]) -> int` — Begin a paint operation and obtain its device context.
+- `EndPaint(hwnd: int, ps: list[int]) -> i32` — Finish a paint operation begun with `BeginPaint`.
+- `OpenClipboard(hwnd: int) -> i32` — Open the Windows clipboard.
+- `CloseClipboard() -> i32` — Close the Windows clipboard.
+- `EmptyClipboard() -> i32` — Remove data from the open clipboard.
+- `IsClipboardFormatAvailable(fmt: u32) -> i32` — Check whether clipboard data exists in the requested format.
+- `GetClipboardData(fmt: u32) -> int` — Read the handle for clipboard data in the requested format.
+- `SetClipboardData(fmt: u32, h: int) -> int` — Transfer a data handle to the clipboard.
+- `SetDIBitsToDevice(dc: int, xd: i32, yd: i32, w: u32, h: u32, xs: i32, ys: i32, start: u32, lines: u32, bits: list[u32], bmi: list[i32], use: u32) -> i32` — Copy bitmap scanlines to a device context.
+- `StretchDIBits(dc: int, xd: i32, yd: i32, wd: i32, hd: i32, xs: i32, ys: i32, ws: i32, hs: i32, bits: list[int], bmi: list[i32], use: u32, rop: u32) -> i32` — Scale and copy bitmap pixels between source and destination rectangles.
+- `SetStretchBltMode(dc: int, mode: i32) -> i32` — Select the bitmap stretch mode for a device context.
+- `CreateCompatibleDC(dc: int) -> int` — Create a compatible memory device context.
+- `CreateCompatibleBitmap(dc: int, w: i32, h: i32) -> int` — Create a bitmap compatible with the device context.
+- `SelectObject(dc: int, obj: int) -> int` — Select a GDI object into a device context and return the previous object.
+- `DeleteObject(obj: int) -> i32` — Release a GDI object.
+- `DeleteDC(dc: int) -> i32` — Delete a memory device context.
+- `BitBlt(dst: int, x: i32, y: i32, w: i32, h: i32, src: int, sx: i32, sy: i32, rop: u32) -> i32` — Copy a rectangular region between device contexts.
+- `GetDIBits(dc: int, bmp: int, start: u32, lines: u32, bits: list[u32], bmi: list[i32], use: u32) -> i32` — Read bitmap scanlines into the supplied buffer.
+- `CreateSolidBrush(color: u32) -> int` — Create a solid-color GDI brush.
+- `GdiFlush() -> i32` — Flush queued GDI operations on the calling thread.
+- `ImmGetContext(hwnd: int) -> int` — Acquire a window input method context.
+- `ImmReleaseContext(hwnd: int, himc: int) -> i32` — Release an input method context acquired for the window.
+- `ImmSetCompositionWindow(himc: int, form: list[i32]) -> i32` — Set the IME composition window position or bounds.
+- `ImmSetCandidateWindow(himc: int, form: list[i32]) -> i32` — Set the IME candidate window position or bounds.
+- `dui_win32_lo16(v: int) -> int` — Low word of a message parameter, sign-extended (GET_X_LPARAM).
+- `dui_win32_hi16(v: int) -> int` — High word of the low 32 bits, sign-extended (GET_Y_LPARAM, GET_WHEEL_DELTA_WPARAM).
+- `dui_win32_pack_xy(x: int, y: int) -> int` — MAKELPARAM(x, y) for client coordinates.
+- `dui_win32_key(vk: int) -> int` — Virtual-key code -> `DUI_KEY_*` (letters and digits: their upper-case ASCII code, which is also their virtual-key code). 0 = not a key the contract names.
+- `dui_win32_scale(dpi: int) -> int` — DPI -> `UiInput.scale_permille` (96 dpi = 1000).
+- `dui_win32_wheel_px(delta: int, scale_permille: int) -> int` — Wheel delta (120 per notch, positive = away from the user) -> pixels in the contract's direction (positive scrolls the content up, that is, moves further down a list).
+- `dui_win32_cursor_res(kind: int) -> int` — The stock Windows cursor (an `IDC_*` resource id for `LoadCursorW`) shown for a `DUI_CURSOR_*` kind; 0 = no cursor (the pointer is hidden). Pure. Windows has no stock open / closed hand: GRAB is the pointing hand, GRABBING the four-arrow "move" cursor; COPY has no stock shape and is the arrow. An unknown kind is the arrow.
+- `dui_win32_mouse_mods(wp: int, mods: int) -> int` — Modifier bits for a mouse message: `mods` (the keyboard state when the message was received) plus Shift and Ctrl when the message itself reports them (MK_SHIFT / MK_CONTROL in wParam: their state when the mouse event happened). For real input the two agree; a posted message (`UiWindow.post_mouse`) can carry them without touching the keyboard. Pure.
+- `dui_win32_translate(inp: UiInput, st: DuiWin32State, msg: int, wp: int, lp: int, mods: int) -> int` — Translate one recorded window message into `inp`. Pure: no system call. `mods` are the `DUI_MOD_*` bits that were held when the message arrived; `st.hi_sur` carries a UTF-16 high surrogate from one `WM_CHAR` to the next. Returns the number of contract events it produced. Mouse positions come from the message itself, so a button message always acts where it happened even if no move preceded it; so do Shift and Ctrl for a mouse message (`dui_win32_mouse_mods`). A wheel message must already carry client coordinates (the window procedure converts them). Characters: control codes are dropped, and so is anything typed with Ctrl held without Alt (`WM_CHAR` control chords; Ctrl+Alt is AltGr and does produce text).
+- `dui_win32_wide_buffer(n: int) -> list[u16]` — `n` zeroed UTF-16 units, for out-parameters.
+- `dui_win32_ticks() -> int` — `QueryPerformanceCounter` ticks.
+- `dui_win32_ticks_per_second() -> int` — Return performance-counter ticks per second, with a minimum of one.
+- `dui_win32_command_line() -> str` — The process command line as one string (`sys.argv` is not usable in native builds yet).
+- `dui_win32_getenv(name: str) -> str` — An environment variable, or "" when it is not set.
+- `dui_win32_file_exists(path: str) -> bool` — True when `path` names an existing file (not a directory).
+- `dui_win32_write_file(path: str, data: list[u8]) -> bool` — Create or replace `path` with `data`.
+- `dui_win32_save_ppm(path: str, pix: list[int], w: int, h: int) -> bool` — Write `w` x `h` pixels (0xAARRGGBB, row-major) as a binary PPM (P6).
+- `dui_win32_load_font(path: str) -> int` — Register the TrueType file at `path` with the font registry and return its font id, or 0 when the file is missing or unusable. (The registry's own `dui_fonts_load_file` needs `fs.exists`, which native builds do not have yet; this checks with `GetFileAttributesW`.)
+- `dui_win32_cpu_ms() -> int` — CPU time (kernel + user) this process has used, in milliseconds.
+- `dui_win32_wndproc(hwnd: int, msg: u32, wparam: int, lparam: int) -> int` — The window procedure. Runs on the program's thread, inside `DispatchMessageW`, `PeekMessageW` or another user32 call.
+- `dui_win32_timerproc(hwnd: int, msg: u32, timer_id: int, time: u32) -> None` — One-shot timer of UiWindow.post_after: posts the stored message.
+- `UiWindow.set_no_activate(on: bool)` — Before `open`: show the window without activating it (it does not take the keyboard focus from the window the user is in).
+- `UiWindow.open(title: str, width_pt: int, height_pt: int) -> bool` — Create and show the window with a client area of `width_pt` x `height_pt` points at the monitor's scale. Returns False when the window could not be created or one is already open.
+- `UiWindow.close()` — Destroy the window. Safe to call twice.
+- `UiWindow.hwnd() -> int` — The native window handle (for tests and platform-specific code).
+- `UiWindow.set_title(title: str)` — Set the UTF-16 title of the active native window.
+- `UiWindow.set_client_size(w_px: int, h_px: int)` — Resize the window so that its client area is `w_px` x `h_px` physical pixels.
+- `UiWindow.poll(inp: UiInput, wait_ms: int) -> bool` — Collect input into `inp` and return when a frame should run. `wait_ms` is the core's `UiOutput.repaint_after_ms`: 0 returns at once with whatever is pending; n > 0 waits until input arrives or n ms have passed; a negative value (`DUI_REPAINT_NEVER`) waits until input arrives. Messages that produce no contract event (a timer, a move over the title bar) do not end the wait. The wait is a blocking system call, not a loop that spins. Returns False once the window has been asked to close (or was destroyed); the caller then leaves its loop and calls `close`.
+- `UiWindow.post(msg: int, wp: int, lp: int) -> bool` — Post a message to this window's own queue. It then travels the path a real message takes (`PeekMessageW` -> `TranslateMessage` -> `DispatchMessageW` -> the window procedure -> `poll`). For tests.
+- `UiWindow.post_mouse(msg: int, x: int, y: int, mk: int) -> bool` — Post a mouse move or button message for client position (x, y). `mk` are the MK_* flags a real message would carry (1 = left button down, 2 = right, 16 = middle; 4 = Shift held, 8 = Ctrl held, which reach the core as modifiers). The message is marked with `DUI_W32_SYNTHETIC`.
+- `UiWindow.post_wheel(x: int, y: int, delta: int) -> bool` — Post a vertical wheel message for client position (x, y); a real one carries screen coordinates, so they are converted here. Marked with `DUI_W32_SYNTHETIC`.
+- `UiWindow.set_synthetic_only(on: bool)` — Test isolation: when on, the window procedure drops every mouse message that does not carry `DUI_W32_SYNTHETIC` in wParam, that is, everything the real pointer produces. Messages posted with `post_mouse` / `post_wheel` still take the whole normal path.
+- `UiWindow.post_after(ms: int, msg: int, wp: int, lp: int)` — Post a message to this window's queue ms milliseconds from now (a one-shot system timer; one pending message at a time). Lets a single-threaded test wake a poll that is blocked. For tests.
+- `UiWindow.set_track_leave(on: bool)` — Whether mouse moves arm TrackMouseEvent (default True). A test that posts synthetic mouse messages turns it off: Windows answers an armed tracker at once with WM_MOUSELEAVE when the real pointer is elsewhere, which would end every synthetic hover.
+- `UiWindow.time_us() -> int` — Microseconds since `open`, monotonic (`QueryPerformanceCounter`).
+- `UiWindow.time_ms() -> int` — Milliseconds since `open`, monotonic.
+- `UiWindow.scale_permille() -> int` — DPI scale of the window's monitor (1000 = 96 dpi).
+- `UiWindow.client_w() -> int` — Return client width in pixels.
+- `UiWindow.client_h() -> int` — Return client height in pixels.
+- `UiWindow.focused() -> bool` — Return whether the active native window has focus.
+- `UiWindow.paint_count() -> int` — `WM_PAINT` messages handled so far.
+- `UiWindow.clipboard_set(s: str)` — Put `s` on the clipboard as Unicode text.
+- `UiWindow.clipboard_get() -> str` — The clipboard's text, or "" when it holds none.
+- `UiWindow.ime_set(enabled: bool, x: int, y: int, w: int, h: int)` — Record the caret rectangle (client pixels) and move the input method's composition and candidate windows to it. `enabled` False only forgets the rectangle: the input method is left attached.
+- `UiWindow.set_cursor(kind: int)` — Pointer shape over the client area (`DUI_CURSOR_*`).
+- `UiWindow.stock_cursor(kind: int) -> int` — The system's cursor handle for a `DUI_CURSOR_*` kind (see `dui_win32_cursor_res`); 0 for `DUI_CURSOR_NONE`. Stock cursors are shared by the system and never freed.
+- `UiWindow.cursor_handle() -> int` — The cursor handle the window shows over its client area now.
+- `UiWindow.apply(out: UiOutput)` — Carry out the core's requests for this frame: cursor shape, clipboard copy, clipboard paste (delivered as text by the next `poll`), IME caret rectangle.
+- `UiWindow.set_present_mode(mode: int)` — `DUI_W32_PRESENT_AUTO` (default), `_CONVERT` or `_DIRECT`. DIRECT is still subject to the probe.
+- `UiWindow.set_skip_same(on: bool)` — Whether `render_and_present` skips a frame whose draw list is identical to the one on screen (default True). Off: every frame is rasterized and presented whole (for measuring full frames).
+- `UiWindow.set_dirty_rects(on: bool)` — [ONO-0407] Repaint and present only the damaged rectangles of a frame (default True); off: every changed frame is repainted whole.
+- `UiWindow.set_dirty_check(on: bool)` — [ONO-0407] Debug: render every frame whole as well and compare it with the partial repaint, pixel by pixel (`dirty_mismatch_px`, `dirty_bad_frames`, `dirty_checked`). Costs a full raster per frame.
+- `UiWindow.dirty_mismatch_px() -> int` — Return the number of differing pixels found by repaint verification.
+- `UiWindow.dirty_bad_frames() -> int` — Return the number of checked frames with repaint differences.
+- `UiWindow.dirty_checked() -> int` — Return the number of frames checked by repaint verification.
+- `UiWindow.rects_ok(direct: bool) -> bool` — Whether sub-rectangle presents are proven for the path.
+- `UiWindow.direct_ok(w: int) -> bool` — Whether the DIRECT path is proven for frames `w` pixels wide.
+- `UiWindow.present(fb: UiFramebuffer)` — Show `fb` in the client area, top-left aligned, unscaled.
+- `UiWindow.present_rects(fb: UiFramebuffer, rects: list[int])` — [ONO-0407] Show only the rectangles (x, y, w, h each) of `fb`; the rest of the client area keeps what is on screen. Falls back to `present` when a sub-rectangle present is not proven for the path, or when the path changed since the last frame.
+- `UiWindow.render_and_present(fb: UiFramebuffer, draw: UiDrawList) -> bool` — Size `fb` to the client area, rasterize `draw` into it and show it. With `skip_same` on, a draw list identical to the one already on screen costs one comparison and nothing else. Returns True when pixels were presented. IMAGE commands need `render_images_and_present`.
+- `UiWindow.render_images_and_present(fb: UiFramebuffer, draw: UiDrawList, images: UiImages) -> bool` — [ONO-0407] `render_and_present` with the application's images. The image versions are stamped into `draw`; then only the damaged rectangles are rasterized and presented (dirty rectangles, on by default); a frame with no damage is skipped (`skipped`). `fb` must keep the last presented frame between calls: after drawing anything else into it, call `invalidate`.
+- `UiWindow.invalidate()` — Forget the frame on screen, so the next `render_and_present` repaints everything even if the draw list did not change.
+- `UiWindow.capture() -> list[int]` — Read the client area back from the window (`BitBlt` into a memory bitmap, then `GetDIBits`): `client_w * client_h` pixels, 0xFFRRGGBB, row-major. Empty when it could not be read.

@@ -4,7 +4,7 @@
 # a plain 8x8 gradient under tests/fixtures/ (not packed into the module).
 #
 # Build/run (from the repo root, with the dependency repos checked out beside
-# it; see README "Test"):
+# it; see daomaiui/docs/developers/testing.md):
 #   daomai run --path . --path ../tigr-image --path ../tigr-checksums \
 #     --path ../tigr-deflate --path ../tigr-bytesutil \
 #     --path ../tigr-bytesutil/bytes_utils/exports tests/test_png_image.tg

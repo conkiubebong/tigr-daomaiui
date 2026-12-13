@@ -1,0 +1,109 @@
+# Debug inspector (opt-in)
+
+Lets an outside tool read the widgets and visible text of a running app. It is
+read only. It is compiled into your program only when you import it, and needs
+`tigr-net` (the MCP server also needs `tigr-json`).
+
+```mermaid
+flowchart LR
+    A[Your app: UiDebugServer] -- "GET /snapshot (127.0.0.1)" --> B[curl or a script]
+    A -- "GET /snapshot (127.0.0.1)" --> C[daomaiui-mcp.exe]
+    C -- "stdio (MCP)" --> D[MCP client]
+```
+
+## In the app
+
+```tigr
+from daomaiui.core.context import Ui
+from daomaiui.core.types import UiInput
+from daomaiui.platform.win32 import UiWindow
+from daomaiui.render.raster import UiFramebuffer
+from daomaiui.debug.server import UiDebugServer
+
+win = UiWindow()
+win.open("Inspected", 320, 240)
+ui = Ui()
+inp = UiInput()
+fb = UiFramebuffer()
+dbg = UiDebugServer(8765, "my-token")   # the token is optional
+wait = 0
+while win.poll(inp, wait):
+    ui.begin_frame(inp)
+    ui.button("Save")
+    ui.end_frame()
+    inp.frame_done()
+    win.apply(ui.out)
+    win.render_and_present(fb, ui.draw)
+    dbg.poll(ui)                        # never blocks
+    wait = ui.out.repaint_after_ms
+    if wait < 0 or wait > 50:           # keep serving while the UI is idle
+        wait = 50
+dbg.close()
+win.close()
+```
+
+`dbg.ok` is `False` when the port could not be opened. With port `0` the system
+picks one; read it from `dbg.port`.
+
+## Over HTTP
+
+```sh
+curl -H "Authorization: Bearer my-token" http://127.0.0.1:8765/snapshot
+```
+
+| Path | Answer |
+| --- | --- |
+| `/snapshot` | the screen as JSON |
+| `/health` | `{"ok":true}` |
+
+The server listens on `127.0.0.1` only and rejects other `Host` headers (403),
+a wrong token (401) and methods other than GET (405). Without a token, any
+program on the same computer can read the screen.
+
+## The snapshot
+
+Top level: `frame`, `screen`, `pointer`, `id_clashes`, `widgets`, `texts`.
+Each widget has `id`, `kind` (`button`, `checkbox`, `slider`, `text_field`,
+...), `label`, `x`, `y`, `w`, `h`, `enabled`, `state` (such as `checked`,
+`selected`, `value`, `min`, `max`), `layer`, `click`, `drag`, `focusable`,
+`hovered`, `active`, `focused` and the `texts` painted inside it. Coordinates
+are device pixels.
+
+Details are recorded only while `ui.inspect` is on. `UiDebugServer.poll` turns
+it on, so they appear from the next frame. Password fields report no value;
+text that a password field shows on screen still appears as painted text.
+
+### Composite widgets
+
+| Widget | `state` |
+| --- | --- |
+| Menu title, item | `expanded`, `role`, `checked`, `highlighted`, `shortcut` |
+| Breadcrumb level | `index`, `current`, `collapsed_from`, `collapsed_to` |
+| Command palette row, search | `index`, `code`, `selected`, `shortcut`, `matches` |
+| Colour picker | `hue`, `saturation`, `value`, `value_text`, `selected` |
+| File dialog list (`label` `files`) | `path`, `count`, `first_visible`, `visible`, `selected`, `view`, `sort`, `descending`, `filter` |
+
+### Your own widgets
+
+A custom widget names its kind with
+`ui.interact(wid, x, y, w, h, sense, "my_kind")` and reports state with
+`ui.inspect_bool`, `ui.inspect_int`, `ui.inspect_str` or `ui.inspect_list`.
+`ui.inspect_label` names a widget whose id has no readable label. Without a
+kind a widget shows as `unknown`; `ui.area` shows as `custom`.
+
+## MCP (Windows)
+
+Install `tigr-net` and `tigr-json`, build the stdio server and register it:
+
+```sh
+daomai build modules/tigr-daomaiui/daomaiui/debug/mcp/main.tg --release -o daomaiui-mcp.exe
+```
+
+```json
+{"mcpServers": {"daomaiui": {"command": "daomaiui-mcp.exe", "args": ["8765", "my-token"]}}}
+```
+
+It offers one read-only tool, `ui_snapshot`. The arguments are the port and the
+token of the app.
+
+API: [debug](api/debug.md).

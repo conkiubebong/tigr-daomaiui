@@ -1,12 +1,12 @@
 # Module map
 
-Generated from the current .tg source tree for **tigr-DaoMaiUI**.
+Generated from the current .tg source tree for **tigr-daomaiui**.
 
 - Distribution/import identifiers: `daomaiui`
 
 ## Capabilities
 
-Install with `daomai install tigr-daomaiui`. Imports: `daomaiui` and its subpackages. No external Tigr packages. See the [consumer example](README.md#import).
+Install with `daomai install tigr-daomaiui`. Imports: `daomaiui` and its subpackages. The core needs no other Tigr package; `daomaiui.render.images_png` needs `tigr-image`, `daomaiui.debug.server` needs `tigr-net`, the MCP server needs `tigr-net` and `tigr-json`. See the [quick start](docs/quick-start.md).
 
 | Task | Public API | Source owner |
 | --- | --- | --- |
@@ -15,6 +15,7 @@ Install with `daomai install tigr-daomaiui`. Imports: `daomaiui` and its subpack
 | Rasterize drawing commands into a framebuffer or present them in a Win32 window | `UiFramebuffer`, `dui_render`, `dui_render_region`, `UiWindow` | `daomaiui/render/raster.tg`, `daomaiui/platform/win32.tg` |
 | Load fonts into named families with a per-code-point fallback chain, and draw icon-font (Lucide) glyphs | `dui_font_family`, `dui_font_family_add`, `dui_icon_font_load`, `dui_icon_name`, `dui_lucide_cp` | `daomaiui/text/font_registry.tg`, `daomaiui/kit/icon_font.tg`, `daomaiui/kit/icons_lucide.tg` |
 | Decode a PNG (via `tigr-image`) into a kit image store | `dui_image_load_png`, `dui_image_load_png_bytes` | `daomaiui/render/images_png.tg` |
+| Let an outside tool read the screen of a running app (opt-in) | `UiDebugServer`, `dui_debug_snapshot` | `daomaiui/debug/server.tg`, `daomaiui/debug/snapshot.tg`, `daomaiui/debug/mcp/main.tg` |
 
 The core sample and fixture are headless on Windows x64 and Linux x64. The Win32 window backend uses Windows system APIs.
 
@@ -105,6 +106,7 @@ The core sample and fixture are headless on Windows x64 and Linux x64. The Win32
 - `daomaiui/debug/snapshot.tg` (`dui_debug_snapshot`: read-only JSON of the last frame)
 - `daomaiui/debug/server.tg` (`UiDebugServer`; opt-in, needs `tigr-net`)
 - `daomaiui/debug/mcp/main.tg` (MCP stdio server, Windows; needs `tigr-net`, `tigr-json`)
+- `daomaiui/debug/mcp/mcp_stdin.tg` (binary stdin for the MCP server)
 - `daomaiui/dialogs/about.tg`
 - `daomaiui/dialogs/color.tg`
 - `daomaiui/dialogs/constants.tg`
@@ -405,6 +407,9 @@ The core sample and fixture are headless on Windows x64 and Linux x64. The Win32
 
 ## Public API
 
+- `daomaiui/debug/server.tg` — `UiDebugServer(port: int = 8765, token: str = "")`, `poll(ui: Ui)`, `close()`
+- `daomaiui/debug/snapshot.tg` — `dui_debug_json_str(s: str)`
+- `daomaiui/debug/snapshot.tg` — `dui_debug_snapshot(ui: Ui)`
 - `daomaiui/containers/align.tg` — `dct_align_begin(ui: Ui, label: str, align: int, w_pt: int, h_pt: int, cls: str)`
 - `daomaiui/containers/align.tg` — `dct_align_end(ui: Ui)`
 - `daomaiui/containers/carousel.tg` — `dct_carousel_begin(ui: Ui, label: str, count: int, current: int, w_pt: int, h_pt: int, cls: str)`
@@ -1715,7 +1720,7 @@ the RGBA pixels in a `UiImages`, so it draws with `ui.paint_image` /
 `paint_image_ex`. This is the **only** module that imports `tigr-image`; a build
 that never imports it does not pull the dependency in.
 
-- `dui_image_load_png(images: UiImages, path: str) -> int` — decode a PNG file and register it; returns the image id (>= 1) or 0.
+- `dui_image_load_png(images: UiImages, path: str) -> int` — decode a PNG file and register it; returns the image id (>= 1), or 0 when it cannot be decoded. A file that cannot be opened stops the program.
 - `dui_image_load_png_bytes(images: UiImages, data: list[int]) -> int` — the same from raw bytes.
 - `dui_image_register_png(images: UiImages, img: PngImage) -> int` — register an already-decoded `PngImage`.
 
@@ -1733,7 +1738,9 @@ face lives in the core kit or an add-on.
 
 ## Dependencies
 
-- `tigr-image` (package `image`) — optional at the module level: required only to build code that imports `daomaiui.render.images_png`. Declared in `update.json` under v0.2.7.
+- `tigr-image` (package `image`) — optional at the module level: required only to build code that imports `daomaiui.render.images_png`. Not declared in `update.json`: install it yourself.
+- `tigr-net` — optional: `daomaiui.debug.server` and the MCP server.
+- `tigr-json` — optional: the MCP server `daomaiui/debug/mcp/main.tg`.
 - `daomaiui/__init__.tg` → `daomaiui.core.context`
 - `daomaiui/__init__.tg` → `daomaiui.core.types`
 - `daomaiui/__init__.tg` → `daomaiui.widgets.push_button`

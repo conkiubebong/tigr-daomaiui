@@ -228,5 +228,5 @@ Each heading is a dotted import path. Import a top-level function with `from <pa
 
 ## `daomaiui.render.images_png`
 
-- `dui_image_load_png(images: UiImages, path: str) -> int` — decode a PNG file (via `tigr-image`) and register it in the image store; returns the image id (>= 1), or 0 when it cannot be decoded. A file that cannot be opened stops the program.
+- `dui_image_load_png(images: UiImages, path: str) -> int` — decode a PNG file (via `tigr_image`) and register it in the image store; returns the image id (>= 1), or 0 when it cannot be decoded. A file that cannot be opened stops the program.
 - `dui_image_load_png_bytes(images: UiImages, data: list[int]) -> int` — the same from raw bytes. `dui_image_register_png(images, img)` registers an already-decoded `PngImage`.

@@ -12,7 +12,7 @@ icons.
 from daomaiui.text.font_registry import dui_font_family, dui_font_family_add_file
 from daomaiui.kit.icon_font import dui_icon_font_load
 
-res = "modules/tigr-daomaiui/daomaiui/resources/"
+res = "modules/tigr_daomaiui/daomaiui/resources/"
 prop = dui_font_family("Proportional")
 dui_font_family_add_file(prop, res + "fonts/be-vietnam-pro-regular.ttf")
 dui_icon_font_load(res + "lucide.ttf")
@@ -33,7 +33,7 @@ After `dui_icon_font_load`, draw an icon by its Lucide name with
 
 ## PNG images
 
-This needs the `tigr-image` package (`daomai install tigr-image`).
+This needs the `tigr_image` package (`daomai install tigr_image`).
 
 ```tigr
 import fs

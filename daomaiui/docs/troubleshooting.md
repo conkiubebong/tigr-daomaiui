@@ -4,7 +4,7 @@
 | --- | --- |
 | Building from a source checkout fails on a submodule import with "not supported yet" | Add `--path .` to the `daomai build` command. Installed modules need no `--path`. |
 | A window program does not run with `daomai run` | It needs the Windows API. Use `daomai build`. |
-| Import of `daomaiui.render.images_png` or `daomaiui.debug.server` fails | Install the optional package: `tigr-image`, or `tigr-net` (and `tigr-json` for the MCP server). |
+| Import of `daomaiui.render.images_png` or `daomaiui.debug.server` fails | Install the optional package: `tigr_image`, or `tigr_net` (and `tigr_json` for the MCP server). |
 | Text in Thai, emoji or CJK shows as empty boxes | Those fonts are not bundled. See [fonts](fonts-icons-images.md). |
 | Two widgets react together | Same label, same id. Add `push_id_str` / `push_id_int` around them. `ui.id_clashes` counts clashes. |
 | `cannot open file` when loading a PNG | The file is missing. Check `fs.exists(path)` first. |

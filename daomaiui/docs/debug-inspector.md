@@ -2,7 +2,7 @@
 
 Lets an outside tool read the widgets and visible text of a running app. It is
 read only. It is compiled into your program only when you import it, and needs
-`tigr-net` (the MCP server also needs `tigr-json`).
+`tigr_net` (the MCP server also needs `tigr_json`).
 
 ```mermaid
 flowchart LR
@@ -93,10 +93,10 @@ kind a widget shows as `unknown`; `ui.area` shows as `custom`.
 
 ## MCP (Windows)
 
-Install `tigr-net` and `tigr-json`, build the stdio server and register it:
+Install `tigr_net` and `tigr_json`, build the stdio server and register it:
 
 ```sh
-daomai build modules/tigr-daomaiui/daomaiui/debug/mcp/main.tg --release -o daomaiui-mcp.exe
+daomai build modules/tigr_daomaiui/daomaiui/debug/mcp/main.tg --release -o daomaiui-mcp.exe
 ```
 
 ```json

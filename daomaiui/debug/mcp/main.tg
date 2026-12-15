@@ -2,7 +2,7 @@
 
     daomaiui-mcp [port] [token]
 
-Needs `tigr-net` and `tigr-json`. Windows."""
+Needs `tigr_net` and `tigr_json`. Windows."""
 
 import sys
 from tigr_net import dial

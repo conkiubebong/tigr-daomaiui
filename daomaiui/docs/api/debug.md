@@ -5,7 +5,7 @@ Opt-in read-only inspector. Guide: [debug inspector](../debug-inspector.md).
 
 ## `daomaiui.debug.server`
 
-Needs `tigr-net`.
+Needs `tigr_net`.
 
 - `UiDebugServer(port: int = 8765, token: str = "")` — Listen on 127.0.0.1. Fields: `ok` (False when the port could not be opened), `port` (the bound port), `token`.
 - `UiDebugServer.poll(ui: Ui)` — Accept and serve whatever is ready, without blocking. Call once per loop turn, after `end_frame`. Turns `ui.inspect` on.

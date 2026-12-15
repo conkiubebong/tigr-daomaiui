@@ -32,7 +32,7 @@ without the other drop-ins.
 ## CJK is a SEPARATE module (do not bundle here)
 
 Noto Sans CJK is ~10-16 MB per weight; bundling it would bloat the core kit.
-Ship it as an add-on font module (e.g. `tigr-fonts-noto-cjk`) that an app
+Ship it as an add-on font module (e.g. `tigr_fonts_noto_cjk`) that an app
 installs only when it needs Chinese / Japanese / Korean. The add-on registers
 its face into a DaoMaiUI family **at runtime through the public API**, so the
 fallback chain behaves identically whether a face lives in the core kit or in an
@@ -53,7 +53,7 @@ dui_font_family_add_bytes(fam, noto_sans_cjk_bytes())   # appended as a fallback
 from daomaiui.text.font_registry import dui_font_family, dui_font_family_add_file
 from daomaiui.kit.icon_font import dui_icon_font_load
 
-res = "modules/tigr-daomaiui/daomaiui/resources/"
+res = "modules/tigr_daomaiui/daomaiui/resources/"
 prop = dui_font_family("Proportional")
 dui_font_family_add_file(prop, res + "fonts/be-vietnam-pro-regular.ttf")  # Latin+vi+pt
 dui_font_family_add_file(prop, res + "fonts/noto-sans-thai-regular.ttf")  # Thai

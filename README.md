@@ -19,7 +19,7 @@ out, handles input and draws.
 Run from your project's directory.
 
 ```sh
-daomai install tigr-daomaiui
+daomai install tigr_daomaiui
 ```
 
 The import name is `daomaiui`. The core needs no other Tigr package; three
@@ -27,9 +27,9 @@ optional parts do:
 
 | You import | Also needs |
 | --- | --- |
-| `daomaiui.render.images_png` | `tigr-image` |
-| `daomaiui.debug.server` | `tigr-net` |
-| the MCP server `daomaiui/debug/mcp/main.tg` | `tigr-net`, `tigr-json` |
+| `daomaiui.render.images_png` | `tigr_image` |
+| `daomaiui.debug.server` | `tigr_net` |
+| the MCP server `daomaiui/debug/mcp/main.tg` | `tigr_net`, `tigr_json` |
 
 ## Quick start
 

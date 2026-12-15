@@ -1,13 +1,13 @@
 # [ONO-0540] PNG decode path -> UiImages. Decodes a small PNG fixture through
-# the tigr-image module and registers it in a kit image store, then checks the
+# the tigr_image module and registers it in a kit image store, then checks the
 # dimensions and that the pixels are not empty. No brand assets: the fixture is
 # a plain 8x8 gradient under tests/fixtures/ (not packed into the module).
 #
 # Build/run (from the repo root, with the dependency repos checked out beside
 # it; see daomaiui/docs/developers/testing.md):
-#   daomai run --path . --path ../tigr-image --path ../tigr-checksums \
-#     --path ../tigr-deflate --path ../tigr-bytesutil \
-#     --path ../tigr-bytesutil/bytes_utils/exports tests/test_png_image.tg
+#   daomai run --path . --path ../tigr_image --path ../tigr_checksums \
+#     --path ../tigr_deflate --path ../tigr_bytesutil \
+#     --path ../tigr_bytesutil/bytes_utils/exports tests/test_png_image.tg
 
 from daomaiui.render.images import UiImages
 from daomaiui.render.images_png import dui_image_load_png, dui_image_load_png_bytes

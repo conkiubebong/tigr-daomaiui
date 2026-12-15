@@ -1,7 +1,7 @@
 # [ONO-0540] PNG decode path feeding `UiImages`. Decodes a PNG through the
-# `tigr-image` module (package `image`) and registers the RGBA pixels in a
+# `tigr_image` module (package `image`) and registers the RGBA pixels in a
 # kit image store, so the result draws with `ui.paint_image` /
-# `paint_image_ex`. This module is the ONLY place that depends on `tigr-image`;
+# `paint_image_ex`. This module is the ONLY place that depends on `tigr_image`;
 # a build that never imports it does not need the dependency.
 #
 #   images = UiImages()
@@ -9,7 +9,7 @@
 #   ui.paint_image(icon, x * 256, y * 256, w * 256, h * 256, 0, 0xFFFFFFFF, 1)
 #
 # Pixel format: the store holds 0xAARRGGBB, straight alpha, row-major (the
-# `UiFramebuffer.pix` layout). `tigr-image` reports channels at the file's
+# `UiFramebuffer.pix` layout). `tigr_image` reports channels at the file's
 # sample depth (8 or 16 bits); 16-bit samples are reduced to 8 bits here.
 
 from image import decode_png, decode_png_file, PngImage

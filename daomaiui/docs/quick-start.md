@@ -5,7 +5,7 @@
 Run from your project's directory:
 
 ```sh
-daomai install tigr-daomaiui
+daomai install tigr_daomaiui
 ```
 
 ## One frame without a window

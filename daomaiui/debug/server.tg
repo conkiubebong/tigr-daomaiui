@@ -1,4 +1,4 @@
-"""Opt-in, read-only HTTP inspector for a running UI (needs `tigr-net`).
+"""Opt-in, read-only HTTP inspector for a running UI (needs `tigr_net`).
 
     dbg = UiDebugServer(8765)
     ...

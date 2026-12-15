@@ -1,5 +1,5 @@
 {
-  "name": "tigr-daomaiui",
+  "name": "tigr_daomaiui",
   "description": "Build native interfaces using Tigr widgets, layout and rendering.",
   "latest": "v0.2.10",
   "versions": {

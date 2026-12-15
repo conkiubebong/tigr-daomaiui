@@ -1,12 +1,12 @@
 # Module map
 
-Generated from the current .tg source tree for **tigr-daomaiui**.
+Generated from the current .tg source tree for **tigr_daomaiui**.
 
 - Distribution/import identifiers: `daomaiui`
 
 ## Capabilities
 
-Install with `daomai install tigr-daomaiui`. Imports: `daomaiui` and its subpackages. The core needs no other Tigr package; `daomaiui.render.images_png` needs `tigr-image`, `daomaiui.debug.server` needs `tigr-net`, the MCP server needs `tigr-net` and `tigr-json`. See the [quick start](docs/quick-start.md).
+Install with `daomai install tigr_daomaiui`. Imports: `daomaiui` and its subpackages. The core needs no other Tigr package; `daomaiui.render.images_png` needs `tigr_image`, `daomaiui.debug.server` needs `tigr_net`, the MCP server needs `tigr_net` and `tigr_json`. See the [quick start](docs/quick-start.md).
 
 | Task | Public API | Source owner |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Install with `daomai install tigr-daomaiui`. Imports: `daomaiui` and its subpack
 | Build buttons, line editors, message dialogs and tables | `dcl_push_button`, `din_line_edit`, `ddl_message`, `dvw_table_begin` | `daomaiui/widgets/push_button.tg`, `daomaiui/inputs/line_edit.tg`, `daomaiui/dialogs/message.tg`, `daomaiui/views/table.tg` |
 | Rasterize drawing commands into a framebuffer or present them in a Win32 window | `UiFramebuffer`, `dui_render`, `dui_render_region`, `UiWindow` | `daomaiui/render/raster.tg`, `daomaiui/platform/win32.tg` |
 | Load fonts into named families with a per-code-point fallback chain, and draw icon-font (Lucide) glyphs | `dui_font_family`, `dui_font_family_add`, `dui_icon_font_load`, `dui_icon_name`, `dui_lucide_cp` | `daomaiui/text/font_registry.tg`, `daomaiui/kit/icon_font.tg`, `daomaiui/kit/icons_lucide.tg` |
-| Decode a PNG (via `tigr-image`) into a kit image store | `dui_image_load_png`, `dui_image_load_png_bytes` | `daomaiui/render/images_png.tg` |
+| Decode a PNG (via `tigr_image`) into a kit image store | `dui_image_load_png`, `dui_image_load_png_bytes` | `daomaiui/render/images_png.tg` |
 | Let an outside tool read the screen of a running app (opt-in) | `UiDebugServer`, `dui_debug_snapshot` | `daomaiui/debug/server.tg`, `daomaiui/debug/snapshot.tg`, `daomaiui/debug/mcp/main.tg` |
 
 The core sample and fixture are headless on Windows x64 and Linux x64. The Win32 window backend uses Windows system APIs.
@@ -104,8 +104,8 @@ The core sample and fixture are headless on Windows x64 and Linux x64. The Win32
 - `daomaiui/core/context.tg`
 - `daomaiui/core/types.tg`
 - `daomaiui/debug/snapshot.tg` (`dui_debug_snapshot`: read-only JSON of the last frame)
-- `daomaiui/debug/server.tg` (`UiDebugServer`; opt-in, needs `tigr-net`)
-- `daomaiui/debug/mcp/main.tg` (MCP stdio server, Windows; needs `tigr-net`, `tigr-json`)
+- `daomaiui/debug/server.tg` (`UiDebugServer`; opt-in, needs `tigr_net`)
+- `daomaiui/debug/mcp/main.tg` (MCP stdio server, Windows; needs `tigr_net`, `tigr_json`)
 - `daomaiui/debug/mcp/mcp_stdin.tg` (binary stdin for the MCP server)
 - `daomaiui/dialogs/about.tg`
 - `daomaiui/dialogs/color.tg`
@@ -1715,9 +1715,9 @@ the kit's own TTF engine (glyph cache + rasterizer). The bundled
 
 ### PNG decode into the image store — `daomaiui.render.images_png`
 
-Decodes a PNG through the `tigr-image` module (package `image`) and registers
+Decodes a PNG through the `tigr_image` module (package `image`) and registers
 the RGBA pixels in a `UiImages`, so it draws with `ui.paint_image` /
-`paint_image_ex`. This is the **only** module that imports `tigr-image`; a build
+`paint_image_ex`. This is the **only** module that imports `tigr_image`; a build
 that never imports it does not pull the dependency in.
 
 - `dui_image_load_png(images: UiImages, path: str) -> int` — decode a PNG file and register it; returns the image id (>= 1), or 0 when it cannot be decoded. A file that cannot be opened stops the program.
@@ -1732,15 +1732,15 @@ supply the OFL .ttf; missing files are skipped by `dui_font_family_add_file`):
 Be Vietnam Pro / Noto Sans (Latin + Vietnamese + Portuguese), Noto Sans Thai,
 Noto Emoji, Noto Sans Mono — see `daomaiui/resources/fonts/README.md`. Large CJK
 fonts are **not** bundled; ship them as a separate installable font module (e.g.
-`tigr-fonts-noto-cjk`) that registers its face into a family at runtime via
+`tigr_fonts_noto_cjk`) that registers its face into a family at runtime via
 `dui_font_family_add_bytes` — the fallback chain behaves identically whether a
 face lives in the core kit or an add-on.
 
 ## Dependencies
 
-- `tigr-image` (package `image`) — optional at the module level: required only to build code that imports `daomaiui.render.images_png`. Not declared in `update.json`: install it yourself.
-- `tigr-net` — optional: `daomaiui.debug.server` and the MCP server.
-- `tigr-json` — optional: the MCP server `daomaiui/debug/mcp/main.tg`.
+- `tigr_image` (package `image`) — optional at the module level: required only to build code that imports `daomaiui.render.images_png`. Not declared in `update.json`: install it yourself.
+- `tigr_net` — optional: `daomaiui.debug.server` and the MCP server.
+- `tigr_json` — optional: the MCP server `daomaiui/debug/mcp/main.tg`.
 - `daomaiui/__init__.tg` → `daomaiui.core.context`
 - `daomaiui/__init__.tg` → `daomaiui.core.types`
 - `daomaiui/__init__.tg` → `daomaiui.widgets.push_button`

@@ -25,6 +25,29 @@ skipped (the call returns `0`). See the
 separate font module that registers its bytes with
 `dui_font_family_add_bytes`.
 
+## Fractional TrueType sizes
+
+Use sizes in units of 1/64 physical pixel when a label follows a proportional
+layout. The TrueType renderer scales the outline to that size. Measure the
+advance of a single-face run in the same units and round the final position.
+
+```tigr
+from daomaiui import dui_font_resize_64, dui_fonts_text_advance_64
+from daomaiui.text.font_registry import dui_fonts_load_file
+from daomaiui.text.labels import dui_font_handle
+
+face = dui_fonts_load_file("C:\\Windows\\Fonts\\segoeui.ttf")
+if face > 0:
+    font = dui_font_resize_64(dui_font_handle(face, 10), 10 * 64 + 32)
+    title = "Connected"
+    # Center in a 200-pixel panel, then round the drawing origin.
+    x = (200 * 64 - dui_fonts_text_advance_64(title, font) + 64) // 128
+```
+
+Pass the resulting `font` and `x` to `Ui.paint_text` during a frame.
+Whole-pixel sizes use the existing font handles. Family measurement keeps
+its whole-pixel fallback behavior.
+
 ## Icons
 
 After `dui_icon_font_load`, draw an icon by its Lucide name with

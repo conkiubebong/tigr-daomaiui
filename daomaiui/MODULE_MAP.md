@@ -250,6 +250,7 @@ The core sample and fixture are headless on Windows x64 and Linux x64. The Win32
 - `daomaiui/text/edit_buffer.tg`
 - `daomaiui/text/font_bitmap.tg`
 - `daomaiui/text/font_registry.tg`
+- `daomaiui/text/font_size.tg`
 - `daomaiui/text/glyph_cache.tg`
 - `daomaiui/text/labels.tg`
 - `daomaiui/text/layout.tg`
@@ -1383,6 +1384,9 @@ The core sample and fixture are headless on Windows x64 and Linux x64. The Win32
 - `daomaiui/text/font_registry.tg` — `dui_fonts_load_file(path: str)`
 - `daomaiui/text/font_registry.tg` — `dui_fonts_size_px(font_pt: int, scale_permille: int)`
 - `daomaiui/text/font_registry.tg` — `dui_fonts_text_advance(s: str, font: int)`
+- `daomaiui/text/font_registry.tg` — `dui_fonts_text_advance_64(s: str, font: int)`
+- `daomaiui/text/font_size.tg` — `dui_font_resize_64(font: int, size_64: int)`
+- `daomaiui/text/font_size.tg` — `dui_font_size_64(font: int)`
 - `daomaiui/text/font_registry.tg` — `dui_fonts_text_fit(s: str, font: int, max_w: int)`
 - `daomaiui/text/font_registry.tg` — `dui_fonts_text_height(font: int)`
 - `daomaiui/text/font_registry.tg` — `dui_fonts_text_index_at(s: str, font: int, x: int)`

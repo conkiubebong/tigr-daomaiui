@@ -14,7 +14,7 @@
     "renderer",
     "toolkit"
   ],
-  "latest": "v0.3.3",
+  "latest": "v0.3.4",
   "versions": {
     "v0.2.6": {
       "url": "https://github.com/conkiubebong/tigr-daomaiui/releases/download/v0.2.6/tigr-daomaiui-v0.2.6.zip",
@@ -79,6 +79,16 @@
     "v0.3.3": {
       "url": "https://github.com/conkiubebong/tigr_daomaiui/releases/download/v0.3.3/tigr_daomaiui-v0.3.3.zip",
       "sha256": "061956415a62c468f4b525abc52700154e7141fcc4512a474db93478186926ed",
+      "date": "2026-12-16",
+      "dependencies": {
+        "tigr_image": "v0.3.0",
+        "tigr_net": "v0.3.0",
+        "tigr_json": "v0.4.1"
+      }
+    },
+    "v0.3.4": {
+      "url": "https://github.com/conkiubebong/tigr_daomaiui/releases/download/v0.3.4/tigr_daomaiui-v0.3.4.zip",
+      "sha256": "2354f0e6be58ebf96c98fe3823b09cb7df786c170a40c9f2e03f341923b7a687",
       "date": "2026-12-16",
       "dependencies": {
         "tigr_image": "v0.3.0",

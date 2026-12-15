@@ -4,8 +4,17 @@
   "summary": "Immediate-mode native UI toolkit: widgets, layout, dialogs, item views, styles, own text engine, software renderer and Win32 back end.",
   "domain": "ui-desktop",
   "use_when": "Build a desktop GUI or headless-rendered interface in Tigr; for only native file dialogs use tigr_dialog.",
-  "keywords": ["gui", "ui", "widgets", "immediate mode", "layout", "win32", "renderer", "toolkit"],
-  "latest": "v0.3.0",
+  "keywords": [
+    "gui",
+    "ui",
+    "widgets",
+    "immediate mode",
+    "layout",
+    "win32",
+    "renderer",
+    "toolkit"
+  ],
+  "latest": "v0.3.1",
   "versions": {
     "v0.2.6": {
       "url": "https://github.com/conkiubebong/tigr-daomaiui/releases/download/v0.2.6/tigr-daomaiui-v0.2.6.zip",
@@ -45,6 +54,16 @@
         "tigr_image": "v0.2.0",
         "tigr_json": "v0.4.0",
         "tigr_net": "v0.3.0"
+      }
+    },
+    "v0.3.1": {
+      "url": "https://github.com/conkiubebong/tigr_daomaiui/releases/download/v0.3.1/tigr_daomaiui-v0.3.1.zip",
+      "sha256": "bcfb123171ea19274876da3956558b0d893f86f13602f7487eb666532d8d3317",
+      "date": "2026-12-16",
+      "dependencies": {
+        "tigr_image": "v0.3.0",
+        "tigr_net": "v0.3.0",
+        "tigr_json": "v0.4.1"
       }
     }
   },

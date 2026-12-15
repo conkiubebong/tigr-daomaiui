@@ -1,0 +1,43 @@
+from daomaiui.core.types import UiDrawList
+from daomaiui.render.images import DUI_SAMPLE_BILINEAR, DUI_SAMPLE_NEAREST, UiImages
+from daomaiui.render.raster import UiFramebuffer, dui_render_images, dui_render_region
+
+
+def check_rotation(images: UiImages, image: int, turn: int, sampling: int, width: int, height: int, expected: list[int]):
+    draw = UiDrawList()
+    draw.image_ex(256, 256, width * 256, height * 256, image, 256, 256, 3 * 256, 2 * 256,
+                  0, 0, 0, 0, 0xFFFFFFFF, sampling + turn * 4)
+    full = UiFramebuffer()
+    full.resize(5, 5)
+    dui_render_images(full, draw, images)
+
+    partial = UiFramebuffer()
+    partial.resize(5, 5)
+    for x in range(width):
+        dui_render_region(partial, draw, images, x + 1, 1, 1, height)
+
+    for y in range(height):
+        for x in range(width):
+            at = (y + 1) * 5 + x + 1
+            assert full.pix[at] == expected[y * width + x], "rotated crop matches source pixels"
+            assert partial.pix[at] == full.pix[at], "dirty column matches full image"
+
+
+border = 0xFF010101
+a = 0xFFFF0000
+b = 0xFF00FF00
+c = 0xFF0000FF
+d = 0xFF808080
+e = 0xFF804020
+f = 0xFF204080
+images = UiImages()
+image = images.register(4, 3, [border, border, border, border, border, a, b, c, border, d, e, f])
+assert image != 0
+
+for sampling in [DUI_SAMPLE_NEAREST, DUI_SAMPLE_BILINEAR]:
+    check_rotation(images, image, 0, sampling, 3, 2, [a, b, c, d, e, f])
+    check_rotation(images, image, 1, sampling, 2, 3, [d, a, e, b, f, c])
+    check_rotation(images, image, 2, sampling, 3, 2, [f, e, d, c, b, a])
+    check_rotation(images, image, 3, sampling, 2, 3, [c, f, b, e, a, d])
+
+print("PASS image crop, all quarter turns, both filters and dirty columns")

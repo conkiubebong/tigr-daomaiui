@@ -1,6 +1,6 @@
 from daomaiui.kit._shared.sheet_text import _dk_sheet_text
 from daomaiui.kit._shared.text_in import _dk_text_in
-from daomaiui.kit.constants import DK_ICON_NONE
+from daomaiui.kit.constants import DK_ICON_NONE, DK_ICON_SEARCH
 from daomaiui.kit.icon import dk_icon
 from daomaiui.theme.style_sheet import DSS_HEIGHT, dss_box_begin, dss_box_end, dss_color_or, dss_content_h, dss_content_w, dss_content_x, dss_content_y, dss_fit_h, dss_fit_w, dss_font_or, dss_size_or, dss_state, dss_text_in, dss_widget
 from daomaiui.text.labels import dui_label_text, dui_text_height, dui_text_width
@@ -121,6 +121,28 @@ def dk_menu_row(ui: Ui, label: str, icon: int, hint: str, danger: bool, cls: str
     if ui.last.clicked:
         ui.close_popup()
     return ui.last.clicked
+
+def dk_menu_search_field(ui: Ui, label: str, text: str, hint: str) -> str:
+    """Edit a context-menu filter and focus it on the opening frame.
+
+    Submit this field before the rows and filter them using the returned
+    text. Keep the id hidden so its label cannot widen the popup.
+    """
+    safe_label = label if label.find("##") >= 0 else "##" + label
+    wid = ui.make_id(safe_label)
+    if ui.popup_opened_now():
+        ui.request_focus(wid)
+    ui.set_next_width_fill()
+    lead = 22
+    v = ui.text_edit_ex(safe_label, text, hint, lead)
+    x = ui.last.x
+    y = ui.last.y
+    h = ui.last.h
+    pad = ui.px(ui.style.pad_x_pt)
+    isz = ui.px(15)
+    cx = (x + pad + ui.px(lead) // 2 - ui.px(4)) * 256
+    dk_icon(ui, DK_ICON_SEARCH, cx, y * 256 + h * 128, isz * 256, ui.style.col_text_dim)
+    return v
 
 def dk_menu_separator(ui: Ui, cls: str = ""):
     """Hairline between groups of menu rows. [ONO-0451] Sheet type

@@ -55,7 +55,7 @@
 # one of the Win32 functions below itself must use the same signature.
 
 import fs as dui_win32_fs
-from daomaiui.core.types import UiInput, UiOutput, UiDrawList, DUI_EV_KEY_DOWN, DUI_EV_FOCUS, DUI_BTN_PRIMARY, DUI_BTN_SECONDARY, DUI_BTN_MIDDLE, DUI_MOD_SHIFT, DUI_MOD_CTRL, DUI_MOD_ALT, DUI_MOD_CMD, DUI_KEY_TAB, DUI_KEY_ENTER, DUI_KEY_SPACE, DUI_KEY_ESCAPE, DUI_KEY_BACKSPACE, DUI_KEY_DELETE, DUI_KEY_LEFT, DUI_KEY_RIGHT, DUI_KEY_UP, DUI_KEY_DOWN, DUI_KEY_HOME, DUI_KEY_END, DUI_KEY_PAGE_UP, DUI_KEY_PAGE_DOWN, DUI_KEY_F1, DUI_CURSOR_ARROW, DUI_CURSOR_HAND, DUI_CURSOR_TEXT, DUI_CURSOR_RESIZE_H, DUI_CURSOR_RESIZE_V, DUI_CURSOR_NONE, DUI_CURSOR_RESIZE_NWSE, DUI_CURSOR_RESIZE_NESW, DUI_CURSOR_GRAB, DUI_CURSOR_GRABBING, DUI_CURSOR_NOT_ALLOWED, DUI_CURSOR_MOVE, DUI_CURSOR_COPY, DUI_CURSOR_HELP
+from daomaiui.core.types import UiInput, UiOutput, UiDrawList, DUI_EV_WHEEL, DUI_EV_KEY_DOWN, DUI_EV_FOCUS, DUI_BTN_PRIMARY, DUI_BTN_SECONDARY, DUI_BTN_MIDDLE, DUI_MOD_SHIFT, DUI_MOD_CTRL, DUI_MOD_ALT, DUI_MOD_CMD, DUI_KEY_TAB, DUI_KEY_ENTER, DUI_KEY_SPACE, DUI_KEY_ESCAPE, DUI_KEY_BACKSPACE, DUI_KEY_DELETE, DUI_KEY_LEFT, DUI_KEY_RIGHT, DUI_KEY_UP, DUI_KEY_DOWN, DUI_KEY_HOME, DUI_KEY_END, DUI_KEY_PAGE_UP, DUI_KEY_PAGE_DOWN, DUI_KEY_F1, DUI_KEY_F13, DUI_KEY_SEMICOLON, DUI_KEY_EQUALS, DUI_KEY_COMMA, DUI_KEY_MINUS, DUI_KEY_PERIOD, DUI_KEY_SLASH, DUI_KEY_BACKTICK, DUI_KEY_LBRACKET, DUI_KEY_BACKSLASH, DUI_KEY_RBRACKET, DUI_KEY_QUOTE, DUI_CURSOR_ARROW, DUI_CURSOR_HAND, DUI_CURSOR_TEXT, DUI_CURSOR_RESIZE_H, DUI_CURSOR_RESIZE_V, DUI_CURSOR_NONE, DUI_CURSOR_RESIZE_NWSE, DUI_CURSOR_RESIZE_NESW, DUI_CURSOR_GRAB, DUI_CURSOR_GRABBING, DUI_CURSOR_NOT_ALLOWED, DUI_CURSOR_MOVE, DUI_CURSOR_COPY, DUI_CURSOR_HELP
 from daomaiui.render.raster import UiFramebuffer, dui_render
 from daomaiui.text.font_registry import dui_fonts_load_bytes
 from daomaiui.render.images import UiImages
@@ -67,6 +67,7 @@ DUI_W32_PRESENT_AUTO = 0         # DIRECT when the probe passes, else CONVERT
 DUI_W32_PRESENT_CONVERT = 1
 DUI_W32_PRESENT_DIRECT = 2
 
+DUI_W32_EV_MODIFIERS = 15       # a=DUI_MOD_* mask, b=1 if from a keyboard message
 DUI_W32_WHEEL_PT = 48            # points scrolled per wheel notch (120 units)
 DUI_W32_SYNTHETIC = 32768        # wParam bit no real mouse message has; marks a test's own (see set_synthetic_only)
 
@@ -528,6 +529,30 @@ def dui_win32_key(vk: int) -> int:
         return vk
     if vk >= 112 and vk <= 123:
         return DUI_KEY_F1 + (vk - 112)
+    if vk >= 124 and vk <= 135:
+        return DUI_KEY_F13 + (vk - 124)
+    if vk == 186:
+        return DUI_KEY_SEMICOLON
+    if vk == 187:
+        return DUI_KEY_EQUALS
+    if vk == 188:
+        return DUI_KEY_COMMA
+    if vk == 189:
+        return DUI_KEY_MINUS
+    if vk == 190:
+        return DUI_KEY_PERIOD
+    if vk == 191:
+        return DUI_KEY_SLASH
+    if vk == 192:
+        return DUI_KEY_BACKTICK
+    if vk == 219:
+        return DUI_KEY_LBRACKET
+    if vk == 220:
+        return DUI_KEY_BACKSLASH
+    if vk == 221:
+        return DUI_KEY_RBRACKET
+    if vk == 222:
+        return DUI_KEY_QUOTE
     if vk == 9:
         return DUI_KEY_TAB
     if vk == 13:
@@ -645,6 +670,14 @@ def dui_win32_translate(inp: UiInput, st: DuiWin32State, msg: int, wp: int, lp: 
     before = len(inp.events)
     if msg >= DUI_WM_MOUSEMOVE and msg <= DUI_WM_MOUSEHWHEEL:
         mods = dui_win32_mouse_mods(wp, mods)
+        if mods != inp.modifiers:
+            inp.push_event(DUI_W32_EV_MODIFIERS, mods, 0, 0)
+    elif msg == DUI_WM_KEYDOWN or msg == DUI_WM_SYSKEYDOWN or msg == DUI_WM_KEYUP or msg == DUI_WM_SYSKEYUP:
+        # A modifier key can change state without mapping to a named UI key.
+        if (msg == DUI_WM_KEYDOWN or msg == DUI_WM_SYSKEYDOWN) and (wp == 17 or wp == 162 or wp == 163):
+            mods = mods | DUI_MOD_CTRL
+        if mods != inp.modifiers:
+            inp.push_event(DUI_W32_EV_MODIFIERS, mods, 1, 0)
     if msg == DUI_WM_MOUSEMOVE:
         inp.modifiers = mods
         _dui_win32_move_to(inp, dui_win32_lo16(lp), dui_win32_hi16(lp))
@@ -659,7 +692,10 @@ def dui_win32_translate(inp: UiInput, st: DuiWin32State, msg: int, wp: int, lp: 
     elif msg == DUI_WM_MOUSEWHEEL:
         inp.modifiers = mods
         _dui_win32_move_to(inp, dui_win32_lo16(lp), dui_win32_hi16(lp))
-        inp.wheel(0, dui_win32_wheel_px(dui_win32_hi16(wp), inp.scale_permille))
+        delta = dui_win32_hi16(wp)
+        # Expose exact wheel units and event modifiers in the unused payload.
+        # Regular widgets still read only the physical-pixel delta.
+        inp.push_event(DUI_EV_WHEEL, 0, dui_win32_wheel_px(delta, inp.scale_permille), (delta << 4) | (mods & 15))
     elif msg == DUI_WM_MOUSEHWHEEL:
         inp.modifiers = mods
         _dui_win32_move_to(inp, dui_win32_lo16(lp), dui_win32_hi16(lp))
@@ -897,7 +933,7 @@ def _dui_win32_on_mouse(hwnd: int, m: int, wp: int, lp: int):
         ScreenToClient(hwnd, pt)
         _dui_win32_record(m, wp, dui_win32_pack_xy(int(pt[0]), int(pt[1])))
         return
-    if m == DUI_WM_MOUSEMOVE and not _DUI_W32.tracking and _DUI_W32.track_leave:
+    if m == DUI_WM_MOUSEMOVE and (wp & DUI_W32_SYNTHETIC) == 0 and not _DUI_W32.tracking and _DUI_W32.track_leave:
         # TRACKMOUSEEVENT { cbSize = 24, dwFlags = TME_LEAVE, hwndTrack, dwHoverTime }
         tme: list[int] = [24 + (2 << 32), hwnd, 0]
         TrackMouseEvent(tme)

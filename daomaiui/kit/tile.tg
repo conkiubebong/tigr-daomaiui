@@ -17,7 +17,8 @@ def dk_tile(ui: Ui, label: str, w: int, h: int, state: int, number: str, name: s
     click, right click, drag) is in `ui.last`."""
     return dk_tile_image(ui, label, w, h, state, number, name, selected, 0, cls)
 
-def dk_tile_image(ui: Ui, label: str, w: int, h: int, state: int, number: str, name: str, selected: bool, image: int, cls: str = "") -> bool:
+def dk_tile_image(ui: Ui, label: str, w: int, h: int, state: int, number: str, name: str, selected: bool, image: int, cls: str = "",
+                  source_x: int = 0, source_y: int = 0, source_w: int = 0, source_h: int = 0, turn: int = 0) -> bool:
     """[ONO-0407] `dk_tile` whose picture is image `image` of the
     application's `UiImages` (0: the placeholder gradient), stretched over
     the whole tile with its rounded corners, bilinear (supply frames at the
@@ -75,7 +76,11 @@ def dk_tile_image(ui: Ui, label: str, w: int, h: int, state: int, number: str, n
         fo = ui.font_of(12, True)
         _dk_text_in(ui, x, y + h // 2 + ui.px(4), w, ui.px(18), "Offline", fo, ui.style.col_warn, 1)
     elif image > 0:
-        ui.paint_image(image, xf, yf, wf, hf, rad, 0xFFFFFFFF, 1)
+        if source_w > 0 and source_h > 0:
+            ui.paint_image_ex(image, xf, yf, wf, hf, source_x, source_y, source_w, source_h,
+                              rad, rad, rad, rad, 0xFFFFFFFF, 1 + turn * 4)
+        else:
+            ui.paint_image(image, xf, yf, wf, hf, rad, 0xFFFFFFFF, 1 + turn * 4)
     else:
         c2 = 0xFF7C5C8A
         if state == DK_TILE_RUNNING:

@@ -12,6 +12,15 @@ daomai build tests/test_dui_core.tg --path . --release -o module-test
 
 On Windows use `module-test.exe`.
 
+## Image crop and rotation
+
+```sh
+daomai run --path . tests/test_image_rotation.tg
+```
+
+Checks each clockwise quarter turn with both filters, including rendering
+the cropped image one dirty column at a time.
+
 ## Fonts and icons
 
 ```sh

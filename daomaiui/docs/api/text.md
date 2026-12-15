@@ -51,6 +51,7 @@ Each heading is a dotted import path. Import a top-level function with `from <pa
 - `dui_fonts_text_advance(s: str, font: int) -> int` — Advance of a single-line run in whole pixels: the caret position after `s`, and the width the run occupies.
 - `dui_fonts_ascent(font: int) -> int` — Pixels from the top of a line box to the baseline.
 - `dui_fonts_descent(font: int) -> int` — Pixels from the baseline to the bottom of a line box (positive).
+- `dui_fonts_center_offset_fx(font: int) -> int` — Offset in 24.8 pixels from a registered face's typographic center to its draw origin.
 - `dui_fonts_text_height(font: int) -> int` — Height of a one-line run's box: ascent + descent.
 - `dui_fonts_line_height(font: int) -> int` — Baseline-to-baseline distance: ascent + descent + line gap.
 - `dui_fonts_text_index_at(s: str, font: int, x: int) -> int` — Caret stop (code-point index, 0..len(s)) nearest to pixel offset `x` from the start of the run.

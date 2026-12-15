@@ -14,8 +14,8 @@
 # mixed into a proportional text run falls through to the icon font.
 
 from daomaiui.core.context import Ui
-from daomaiui.text.labels import dui_font_handle, dui_text_width, dui_text_height
-from daomaiui.text.font_registry import dui_fonts_load_file, dui_fonts_load_bytes, dui_font_family_add, DUI_FAMILY_ICON, DUI_FAMILY_PROPORTIONAL
+from daomaiui.text.labels import dui_font_handle, dui_text_width
+from daomaiui.text.font_registry import dui_fonts_center_offset_fx, dui_fonts_load_file, dui_fonts_load_bytes, dui_font_family_add, DUI_FAMILY_ICON, DUI_FAMILY_PROPORTIONAL
 from daomaiui.kit.icons_lucide import dui_lucide_cp
 from daomaiui.kit.constants import DK_ICON_PLUS, DK_ICON_MINUS, DK_ICON_CLOSE, DK_ICON_CHECK, DK_ICON_SEARCH, DK_ICON_CHEVRON, DK_ICON_GEAR, DK_ICON_TRASH, DK_ICON_COPY, DK_ICON_PIN
 
@@ -68,17 +68,7 @@ def dui_icon_glyph(ui: Ui, cp: int, cx: int, cy: int, size: int, color: int) -> 
     """Paint the icon-font glyph for code point `cp`, centred on the pixel
     (cx, cy) and `size` pixels per em, in `color` (0xAARRGGBB). Returns False
     (painting nothing) when no icon font is loaded or `cp` is 0."""
-    if _DUI_ICON.fid == 0 or cp <= 0:
-        return False
-    s = size
-    if s < 1:
-        s = 1
-    handle = dui_font_handle(_DUI_ICON.fid, s)
-    ch = chr(cp)
-    tw = dui_text_width(ch, handle)
-    th = dui_text_height(handle)
-    ui.paint_text(cx - tw // 2, cy - th // 2, ch, handle, color)
-    return True
+    return dui_icon_glyph_fx(ui, cp, cx * 256, cy * 256, size * 256, color)
 
 
 def dui_icon_name(ui: Ui, name: str, cx: int, cy: int, size: int, color: int) -> bool:
@@ -91,10 +81,15 @@ def dui_icon_name(ui: Ui, name: str, cx: int, cy: int, size: int, color: int) ->
 
 
 def dui_icon_glyph_fx(ui: Ui, cp: int, cx: int, cy: int, size: int, color: int) -> bool:
-    """`dui_icon_glyph` with 24.8 fixed-point coordinates (the convention
-    `dk_icon` and the kit containers pass). Used by `dk_icon` to upgrade a
-    `DK_ICON_*` placeholder to a real glyph."""
-    return dui_icon_glyph(ui, cp, (cx + 128) >> 8, (cy + 128) >> 8, (size + 128) >> 8, color)
+    """Center the glyph before snapping its text origin to physical pixels."""
+    if _DUI_ICON.fid == 0 or cp <= 0:
+        return False
+    handle = dui_font_handle(_DUI_ICON.fid, max(1, (size + 128) >> 8))
+    ch = chr(cp)
+    x = (cx - dui_text_width(ch, handle) * 128 + 128) >> 8
+    y = (cy + dui_fonts_center_offset_fx(handle) + 128) >> 8
+    ui.paint_text(x, y, ch, handle, color)
+    return True
 
 
 def dui_icon_dk_to_lucide(kind: int) -> int:

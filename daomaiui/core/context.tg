@@ -53,7 +53,7 @@ _DUI_ANIM_STRIDE = 6     # id, from, to, start time (ms), span (ms; 0 = at rest)
 _DUI_MOD_STRIDE = 5      # id, x, y, w, h (modals being submitted)
 _DUI_LAY_STRIDE = 8      # dir, x0, y0, cur_x, cur_y, ext_x, ext_y, bound_r
 _DUI_KEY_STRIDE = 3      # kind (1 key down: a=key, b=modifiers; 2 text: a=index into key_strs), a, b
-_DUI_SCR_STRIDE = 11     # id, x, y, w, h, view_w, view_h, need_v, need_h, off_x, off_y
+_DUI_SCR_STRIDE = 12     # id, x, y, w, h, view_w, view_h, need_v, need_h, off_x, off_y, thin_vertical
 _DUI_WIN_STRIDE = 7      # id, x, y, w, title_h, body_h, flags (0 shown, 1 hidden, 2 closing)
 _DUI_POP_STRIDE = 5      # id, x, y, w, h
 _DUI_SEG_STRIDE = 2      # layer key, offset into draw.cmds where the segment starts
@@ -87,6 +87,7 @@ DUI_MEM_CONTENT_H = 5
 DUI_MEM_WIN_X = 6        # window: position after the user dragged it, pixels
 DUI_MEM_WIN_Y = 7
 DUI_MEM_WIN_Z = 8        # window: place in the stacking order (higher = nearer)
+DUI_MEM_MODAL_W = 9      # user-selected width of a resizable modal, in pixels
 
 # [ONO-0403] Shadow presets of the style, for `Ui.paint_shadow_preset`.
 DUI_SHADOW_SMALL = 1     # style.shadow_small: cards, tiles at rest
@@ -263,6 +264,8 @@ class Ui:
     popup_menu: bool         # opened by `begin_menu` (hovering another menu switches to it)
     popup_seen: bool         # the open popup was submitted this frame
     popup_closed_id: int
+    popup_fresh: bool        # consumed on the first submission after opening
+    popup_just_opened: bool  # true on the first submitted frame
     pops: list[int]          # popups being submitted (begin_popup .. end_popup)
 
     # Gestures.
@@ -499,6 +502,8 @@ class Ui:
         self.popup_menu = False
         self.popup_seen = False
         self.popup_closed_id = 0
+        self.popup_fresh = False
+        self.popup_just_opened = False
         self.pops = []
         self.dragging = False
         self.dbl_id = 0
@@ -694,6 +699,7 @@ class Ui:
         self.tip_seen = False
         self.tip_show = False
         self.popup_begun = False
+        self.popup_just_opened = False
         self.cancel_open = False
         self.ev_repaint = False
         self.press_id = 0
@@ -3480,7 +3486,7 @@ class Ui:
 
     # ----------------------------------------------------- scroll areas ---
 
-    def begin_scroll(self, label: str, w_pt: int, h_pt: int):
+    def begin_scroll(self, label: str, w_pt: int, h_pt: int, thin_vertical: bool = False):
         """Open a scroll area `w_pt` x `h_pt` points (0 = the width left in
         the layout / the height left on the surface). Widgets up to
         `end_scroll` are laid out in a vertical layout inside it, clipped to
@@ -3490,7 +3496,8 @@ class Ui:
         Scrolls with the wheel while the pointer is over it, by dragging its
         background, and with its scrollbars (drag the thumb or press on the
         track). Bars appear when last frame's content was larger than the
-        view. Offset and measured content size are in the retained store:
+        view. With `thin_vertical`, the vertical bar overlays the content and
+        horizontal scrolling is disabled. Offset and content size are retained:
         `DUI_MEM_SCROLL_X/Y`, `DUI_MEM_CONTENT_W/H` under `make_id(label)`."""
         sid = self.make_id(label)
         w = self.px(w_pt)
@@ -3517,8 +3524,9 @@ class Ui:
         need_h = 0
         if ch > vh:
             need_v = 1
-            vw = w - bar
-        if cw > vw:
+            if not thin_vertical:
+                vw = w - bar
+        if not thin_vertical and cw > vw:
             need_h = 1
             vh = h - bar
             if need_v == 0 and ch > vh:
@@ -3534,7 +3542,7 @@ class Ui:
             if self.dragging:
                 sx = self.drag_ref_x - self.pointer_x
                 sy = self.drag_ref_y - self.pointer_y
-        sx = dui_scroll_clamp(sx, cw, vw)
+        sx = 0 if thin_vertical else dui_scroll_clamp(sx, cw, vw)
         sy = dui_scroll_clamp(sy, ch, vh)
         self.scrolls.append(sid)
         self.scrolls.append(x)
@@ -3547,6 +3555,7 @@ class Ui:
         self.scrolls.append(need_h)
         self.scrolls.append(sx)
         self.scrolls.append(sy)
+        self.scrolls.append(1 if thin_vertical else 0)
         self.push_clip(x, y, vw, vh)
         self.id_stack.append(sid)
         self._push_layout(DUI_DIR_VERTICAL, x - sx, y - sy, x - sx + vw)
@@ -3574,11 +3583,12 @@ class Ui:
         need_h = self.scrolls[sb + 8]
         sx0 = self.scrolls[sb + 9]
         sy0 = self.scrolls[sb + 10]
+        thin_vertical = self.scrolls[sb + 11] != 0
         i = 0
         while i < _DUI_SCR_STRIDE:
             self.scrolls.pop()
             i += 1
-        sx = dui_scroll_clamp(sx0, cw, vw)
+        sx = 0 if thin_vertical else dui_scroll_clamp(sx0, cw, vw)
         sy = dui_scroll_clamp(sy0, ch, vh)
         # Wheel: taken only if this area can move that way, so an inner area
         # at its end lets the wheel through to the area around it. An area
@@ -3590,7 +3600,7 @@ class Ui:
                 if ny != sy:
                     sy = ny
                     self.wheel_y = 0
-            if self.wheel_x != 0:
+            if not thin_vertical and self.wheel_x != 0:
                 nx = dui_scroll_clamp(sx + self.wheel_x, cw, vw)
                 if nx != sx:
                     sx = nx
@@ -3598,7 +3608,8 @@ class Ui:
         bar = self.px(self.style.scrollbar_pt)
         if need_v != 0:
             vid = dui_hash_str(sid, "##vbar")
-            sy = self._scrollbar(vid, False, x + w - bar, y, bar, vh, ch, vh, sy)
+            vbar = min(w, self.px(10)) if thin_vertical else bar
+            sy = self._scrollbar(vid, False, x + w - vbar, y, vbar, vh, ch, vh, sy, thin_vertical)
         if need_h != 0:
             hid = dui_hash_str(sid, "##hbar")
             sx = self._scrollbar(hid, True, x, y + h - bar, vw, bar, cw, vw, sx)
@@ -3616,7 +3627,7 @@ class Ui:
         self.mem_set(sid, DUI_MEM_CONTENT_H, ch)
         self._reset_last(sid, x, y, w, h)
 
-    def _scrollbar(self, bid: int, horizontal: bool, tx: int, ty: int, tw: int, th: int, content: int, view: int, offset: int) -> int:
+    def _scrollbar(self, bid: int, horizontal: bool, tx: int, ty: int, tw: int, th: int, content: int, view: int, offset: int, thin_vertical: bool = False) -> int:
         """One scrollbar occupying the track (tx, ty, tw, th). Returns the
         offset after the user's dragging."""
         self.interact(bid, tx, ty, tw, th, DUI_SENSE_HOVER | DUI_SENSE_DRAG, "scroll_bar")
@@ -3625,7 +3636,7 @@ class Ui:
         if horizontal:
             track = tw
             p = self.pointer_x - tx
-        min_len = self.px(16)
+        min_len = self.px(12 if thin_vertical else 16)
         thumb = dui_scroll_thumb_len(track, content, view, min_len)
         max_off = dui_scroll_max(content, view)
         off = offset
@@ -3659,8 +3670,33 @@ class Ui:
             self.bar_log.append(thumb)
             self.bar_log.append(bst)
             return off
-        self.scrollbar_paint(horizontal, tx, ty, tw, th, pos, thumb, bst)
+        if thin_vertical:
+            self._scrollbar_paint_thin(bid, tx, ty, tw, th, pos, thumb, bst)
+        else:
+            self.scrollbar_paint(horizontal, tx, ty, tw, th, pos, thumb, bst)
         return off
+
+    def _scrollbar_paint_thin(self, bid: int, tx: int, ty: int, tw: int, th: int, pos: int, thumb: int, state: int):
+        """A vertical track that expands over the content on hover or drag."""
+        full = tw * 256
+        idle = min(full, self.scale_permille * 512 // 1000)
+        progress = self.animate_bool_eased(self.anim_id(bid, 0), state != 0, 200, DUI_EASE_LINEAR)
+        remaining = 1000 - progress
+        width = full - (full - idle) * remaining * remaining * remaining // 1000000000
+        left = (tx + tw) * 256 - width
+        radius = min(width // 2, self.px(4) * 256)
+        track = self.style.col_field
+        grip = self.style.col_widget
+        if state == 2:
+            grip = self.style.col_accent
+        elif self.pointer_y >= ty + pos and self.pointer_y < ty + pos + thumb:
+            if state == 1 and self.pointer_x * 256 >= left:
+                grip = self.style.col_widget_hover
+        if state != 0:
+            track = (track & 0xFFFFFF) | (((track >> 24) & 255) * 3 // 5 << 24)
+            grip = (grip & 0xFFFFFF) | (((grip >> 24) & 255) * 3 // 5 << 24)
+        self.paint_rrect(left, ty * 256, width, th * 256, radius, track)
+        self.paint_rrect(left, (ty + pos) * 256, width, thumb * 256, radius, grip)
 
     def scrollbar_paint(self, horizontal: bool, tx: int, ty: int, tw: int, th: int, pos: int, thumb: int, state: int):
         """[ONO-0477] The stock look of a scroll bar: the track (tx, ty, tw,
@@ -4100,6 +4136,7 @@ class Ui:
         self.popup_menu = is_menu
         self.popup_seen = True
         self.popup_begun = False
+        self.popup_fresh = True
         self.out.request_repaint(0)
 
     def open_popup_at(self, name: str, x: int, y: int):
@@ -4191,7 +4228,7 @@ class Ui:
         mid = self._modal_id(name)
         return self._modal_index(mid) >= 0
 
-    def begin_modal(self, name: str, w_pt: int) -> bool:
+    def begin_modal(self, name: str, w_pt: int, resizable: bool = False) -> bool:
         """Submit the modal `name` if it is open. Returns True while it is;
         then submit its content and call `end_modal` (only then):
 
@@ -4215,7 +4252,11 @@ class Ui:
         the top-most one (after an open popup); so does `close_modal`, or
         not submitting it for a frame. Its name scopes the ids inside it,
         and is itself global (not scoped by `push_id_*`, a window or
-        another modal), so `open_modal` may be called from anywhere."""
+        another modal), so `open_modal` may be called from anywhere.
+
+        Pass `resizable=True` to show a bottom-right grip that remembers
+        the chosen width under `name` across reopens. Content reflows
+        to the current width while the grip is dragged."""
         mid = self._modal_id(name)
         idx = self._modal_index(mid)
         if idx < 0:
@@ -4226,9 +4267,35 @@ class Ui:
         if bw < 1:
             bw = 1
         r = self.px(self.style.radius_pt)
-        w = self.px(w_pt)
-        if w > self.screen_w - 2 * pad:
-            w = self.screen_w - 2 * pad
+        w0 = self.px(w_pt)
+        max_w = self.screen_w - 2 * pad
+        gid = dui_hash_str(mid, "##resize")
+        if resizable:
+            min_w = self.px(260)
+            if min_w > w0:
+                min_w = w0
+            w = self.mem_get(mid, DUI_MEM_MODAL_W, w0)
+            if w < min_w:
+                w = min_w
+            if w > max_w:
+                w = max_w
+            if self.active_id == gid and self.pointer_down:
+                if self.press_started:
+                    self.drag_ref_x = w - self.pointer_x
+                else:
+                    nw = self.pointer_x + self.drag_ref_x
+                    if nw < min_w:
+                        nw = min_w
+                    if nw > max_w:
+                        nw = max_w
+                    if nw != w:
+                        w = nw
+                        self.out.request_repaint(0)
+                self.mem_set(mid, DUI_MEM_MODAL_W, w)
+        else:
+            w = w0
+            if w > max_w:
+                w = max_w
         h = self.mem_get(mid, DUI_MEM_CONTENT_H, 0) + 2 * pad
         x = (self.screen_w - w) // 2
         y = (self.screen_h - h) // 2
@@ -4250,6 +4317,21 @@ class Ui:
         else:
             self.draw.rect(x, y, w, h, self.style.col_panel, r)
             self.draw.rect_stroke(x, y, w, h, self.style.col_border, r, bw)
+        if resizable:
+            gs = self.px(14)
+            gx = x + w - bw - gs
+            gy = y + h - bw - gs
+            self.interact(gid, gx, gy, gs, gs, DUI_SENSE_ONLY_DRAG)
+            gc = self.style.col_border
+            if self.last.pressed:
+                gc = self.style.col_widget_active
+            elif self.last.hovered:
+                gc = self.style.col_widget_hover
+            i = 0
+            while i < 3:
+                o = self.px(3) + i * self.px(4)
+                self.draw.line(gx + gs - 1, gy + gs - 1 - o, gx + gs - 1 - o, gy + gs - 1, gc, 1)
+                i += 1
         self.cont_x = x
         self.cont_y = y
         self.cont_w = w
@@ -4333,6 +4415,11 @@ class Ui:
     def popup_is_open(self, name: str) -> bool:
         return self.popup_id != 0 and self.popup_id == self.make_id(name)
 
+    def popup_opened_now(self) -> bool:
+        """Return whether the current popup was first submitted this frame."""
+        return self.popup_just_opened
+
+
     def begin_popup(self, name: str) -> bool:
         """Submit the popup `name` if it is open. Returns True while it is;
         then submit its content and call `end_popup` (only then).
@@ -4359,6 +4446,8 @@ class Ui:
             self.out.request_repaint(0)
             return False
         self.popup_begun = True
+        self.popup_just_opened = self.popup_fresh
+        self.popup_fresh = False
         pad = self.px(4)
         if self.style.kit_look:
             pad = self.px(self.style.menu_margin_pt)

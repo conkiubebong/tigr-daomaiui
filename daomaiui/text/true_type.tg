@@ -70,6 +70,10 @@ class TtfFont:
     len_glyf: int
     off_kern: int
     len_kern: int
+    off_os2: int
+    typo_ascent: int
+    typo_descent: int
+    typo_gap: int
     units_per_em: int
     loc_format: int          # 0: loca holds u16 offsets / 2, 1: u32 offsets
     num_glyphs: int
@@ -108,6 +112,10 @@ class TtfFont:
         self.len_glyf = 0
         self.off_kern = 0
         self.len_kern = 0
+        self.off_os2 = 0
+        self.typo_ascent = 0
+        self.typo_descent = 0
+        self.typo_gap = 0
         self.units_per_em = 0
         self.loc_format = 0
         self.num_glyphs = 0
@@ -273,7 +281,9 @@ def _dui_ttf_parse(f: TtfFont):
         off = _dui_ttf_u32(f, rec + 8)
         ln = _dui_ttf_u32(f, rec + 12)
         inside = off + ln <= f.n
-        if tag == _TTF_TAG_KERN:
+        if tag == 0x4F532F32 and inside and ln >= 78:
+            f.off_os2 = off
+        elif tag == _TTF_TAG_KERN:
             if inside:
                 f.off_kern = off
                 f.len_kern = ln
@@ -322,6 +332,7 @@ def _dui_ttf_parse(f: TtfFont):
     f.ascent = _dui_ttf_i16(f, f.off_hhea + 4)
     f.descent = _dui_ttf_i16(f, f.off_hhea + 6)
     f.line_gap = _dui_ttf_i16(f, f.off_hhea + 8)
+    _dui_ttf_read_typographic_metrics(f)
     f.num_hmetrics = _dui_ttf_u16(f, f.off_hhea + 34)
     if f.units_per_em < 16 or f.units_per_em > 16384:
         f.err = TTF_ERR_BAD_TABLE
@@ -741,3 +752,21 @@ def dui_ttf_contour_count(out: TtfOutline) -> int:
 
 def dui_ttf_point_count(out: TtfOutline) -> int:
     return len(out.xs)
+
+def _dui_ttf_read_typographic_metrics(f: TtfFont):
+    """Resolve ascent, positive descent and gap once when loading the face."""
+    f.typo_ascent = f.ascent
+    f.typo_descent = -f.descent
+    f.typo_gap = f.line_gap
+    os2 = f.off_os2
+    if os2 <= 0:
+        return
+    use_typo = (_dui_ttf_u16(f, os2 + 62) & 128) != 0
+    if use_typo or (f.ascent == 0 and f.descent == 0):
+        f.typo_ascent = _dui_ttf_i16(f, os2 + 68)
+        f.typo_descent = -_dui_ttf_i16(f, os2 + 70)
+        f.typo_gap = _dui_ttf_i16(f, os2 + 72)
+        if not use_typo and f.typo_ascent == 0 and f.typo_descent == 0:
+            f.typo_ascent = _dui_ttf_u16(f, os2 + 74)
+            f.typo_descent = _dui_ttf_u16(f, os2 + 76)
+            f.typo_gap = 0

@@ -23,6 +23,32 @@ def check_rotation(images: UiImages, image: int, turn: int, sampling: int, width
             assert partial.pix[at] == full.pix[at], "dirty column matches full image"
 
 
+def check_translation(images: UiImages, image: int, turn: int, sampling: int, phase: int) -> None:
+    width = 13 * 256 + 61
+    height = 10 * 256 + 113
+    shift_x = 701
+    shift_y = 23
+    draw = UiDrawList()
+    # The first destination extends off the left edge. The translated copy keeps the same phase.
+    draw.image_ex(-256 + phase, phase, width, height, image, 256, 256, 3 * 256, 2 * 256,
+                  256, 512, 768, 256, 0xFFFFFFFF, sampling + turn * 4)
+    draw.image_ex((shift_x - 1) * 256 + phase, shift_y * 256 + phase, width, height,
+                  image, 256, 256, 3 * 256, 2 * 256, 256, 512, 768, 256,
+                  0xFFFFFFFF, sampling + turn * 4)
+    full = UiFramebuffer()
+    full.resize(720, 40)
+    dui_render_images(full, draw, images)
+    clipped = UiFramebuffer()
+    clipped.resize(full.w, full.h)
+    dui_render_region(clipped, draw, images, shift_x, shift_y, 14, 12)
+    for y in range(12):
+        for x in range(14):
+            left = y * full.w + x
+            right = (shift_y + y) * full.w + shift_x + x
+            assert full.pix[left] == full.pix[right], "translated image preserves sampling"
+            assert clipped.pix[right] == full.pix[left], "dirty clip preserves translated sampling"
+
+
 border = 0xFF010101
 a = 0xFFFF0000
 b = 0xFF00FF00
@@ -39,5 +65,8 @@ for sampling in [DUI_SAMPLE_NEAREST, DUI_SAMPLE_BILINEAR]:
     check_rotation(images, image, 1, sampling, 2, 3, [d, a, e, b, f, c])
     check_rotation(images, image, 2, sampling, 3, 2, [f, e, d, c, b, a])
     check_rotation(images, image, 3, sampling, 2, 3, [c, f, b, e, a, d])
+    for turn in range(4):
+        check_translation(images, image, turn, sampling, 0)
+        check_translation(images, image, turn, sampling, 73)
 
-print("PASS image crop, all quarter turns, both filters and dirty columns")
+print("PASS image crop, quarter turns, translation, both filters and dirty clipping")

@@ -19,7 +19,9 @@ daomai run --path . tests/test_image_rotation.tg
 ```
 
 Checks each clockwise quarter turn with both filters, including rendering
-the cropped image one dirty column at a time.
+the cropped image one dirty column at a time. Also checks that translated
+images preserve sampling at integer and fractional positions, including
+when the framebuffer or dirty region clips the destination.
 
 ## Fonts and icons
 

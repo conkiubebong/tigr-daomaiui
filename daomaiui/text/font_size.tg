@@ -1,0 +1,32 @@
+# TrueType sizes use 26.6 fixed point (1/64 physical pixel). Whole-size
+# font handles retain their existing representation: 16 bits each for the
+# face or family id and whole pixels. Fractional handles use six bits
+# above those fields. Built-in bitmap handles retain integer scaling.
+
+DUI_FONT_MAX_PX = 1024
+
+
+def _dui_font_clamp_64(size_64: int) -> int:
+    if size_64 < 64:
+        return 64
+    if size_64 > DUI_FONT_MAX_PX * 64:
+        return DUI_FONT_MAX_PX * 64
+    return size_64
+
+
+def _dui_font_id(font: int) -> int:
+    return (font >> 16) & 65535
+
+
+def dui_font_size_64(font: int) -> int:
+    """Size in 1/64 physical pixels, including any fractional part."""
+    return (font & 65535) * 64 + ((font >> 32) & 63)
+
+
+def dui_font_resize_64(font: int, size_64: int) -> int:
+    """Resize a face or family handle to a size in 1/64 physical pixels."""
+    font_id = _dui_font_id(font)
+    if font_id == 0:
+        return (size_64 + 32) >> 6
+    size_64 = _dui_font_clamp_64(size_64)
+    return ((size_64 & 63) << 32) + font_id * 65536 + (size_64 >> 6)

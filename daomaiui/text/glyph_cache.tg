@@ -24,11 +24,10 @@
 # integer fixed point gives the same pixels in `tigr run` and `tigr build`
 # on every target. Outline coordinates are 24.8 fixed point (1/256 px);
 # advances and the pen position are 26.6 fixed point (1/64 px), the unit
-# DESIGN.md 3 reserves for text. Glyph bitmaps are rasterized at integer
-# pixel origins: the pen is kept in 26.6 and rounded per glyph (no sub-pixel
-# glyph positioning, no hinting).
+# DESIGN.md 3 reserves for text. Glyphs use a quarter-pixel x phase
+# and an integer baseline, without hinting. Point sizes also use 26.6.
 #
-# Cache: per face, keyed by (glyph index, pixel size). Parallel `list[int]`
+# Cache: per face, keyed by (glyph index, size, horizontal phase). Parallel `list[int]`
 # columns hold the entries; an open-addressing hash table (`slots`, linear
 # probing, int keys) maps key -> entry index; all coverage bytes live in one
 # `pool` list addressed by offset. When the entry count or the pool size
@@ -37,12 +36,13 @@
 # Limits (see TEXT_NOTES.md): one glyph per code point, NFC input; no
 # shaping, no combining-mark positioning, no bidi, no font fallback here.
 
+from daomaiui.text.font_size import DUI_FONT_MAX_PX, _dui_font_clamp_64
 from daomaiui.text.true_type import TtfFont, TtfOutline, TTF_OK, dui_ttf_load_file, dui_ttf_load, dui_ttf_glyph_index, dui_ttf_advance, dui_ttf_kern, dui_ttf_outline
 
 DUI_GLYPH_CACHE_SLOTS = 1024         # hash table size, a power of two
 DUI_GLYPH_CACHE_MAX = 512            # entries before the cache is dropped
 DUI_GLYPH_POOL_MAX = 1048576         # coverage bytes before the cache is dropped
-DUI_GLYPH_MAX_PX = 1024              # largest supported pixel size
+DUI_GLYPH_MAX_PX = DUI_FONT_MAX_PX              # largest supported pixel size
 _DUI_GLYPH_FLAT = 32                 # 4 * (curve tolerance in 1/256 px): 1/32 px
 
 
@@ -140,47 +140,53 @@ def _dui_glyph_ceil_div(a: int, b: int) -> int:
     return 0 - ((0 - a) // b)
 
 
-def _dui_glyph_clamp_px(px: int) -> int:
-    if px < 1:
-        return 1
-    if px > DUI_GLYPH_MAX_PX:
-        return DUI_GLYPH_MAX_PX
-    return px
-
-
 def dui_face_ascent(fc: DuiFace, px: int) -> int:
-    """Pixels from the top of a line to the baseline at size `px` (pixels
-    per em), rounded up."""
+    """Pixels from the top of a line to the baseline, rounded up."""
+    return _dui_face_ascent_64(fc, _dui_font_clamp_64(px * 64))
+
+
+def _dui_face_ascent_64(fc: DuiFace, size_64: int) -> int:
     if fc.font.err != TTF_OK:
         return 0
-    return _dui_glyph_ceil_div(fc.font.ascent * _dui_glyph_clamp_px(px), fc.font.units_per_em)
+    return _dui_glyph_ceil_div(fc.font.ascent * size_64, fc.font.units_per_em * 64)
 
 
 def dui_face_descent(fc: DuiFace, px: int) -> int:
     """Pixels from the baseline to the bottom of a line (positive)."""
+    return _dui_face_descent_64(fc, _dui_font_clamp_64(px * 64))
+
+
+def _dui_face_descent_64(fc: DuiFace, size_64: int) -> int:
     if fc.font.err != TTF_OK:
         return 0
-    return _dui_glyph_ceil_div((0 - fc.font.descent) * _dui_glyph_clamp_px(px), fc.font.units_per_em)
+    return _dui_glyph_ceil_div((0 - fc.font.descent) * size_64, fc.font.units_per_em * 64)
 
 
 def dui_face_center_offset_fx(fc: DuiFace, px: int) -> int:
     """24.8 offset from a typographically centered line to its draw origin."""
+    return _dui_face_center_offset_64(fc, _dui_font_clamp_64(px * 64))
+
+
+def _dui_face_center_offset_64(fc: DuiFace, size_64: int) -> int:
     if fc.font.err != TTF_OK:
         return 0
-    upem = fc.font.units_per_em
-    size = _dui_glyph_clamp_px(px)
-    ascent = (fc.font.typo_ascent * size + upem // 2) // upem
+    units = fc.font.units_per_em * 64
+    ascent = (fc.font.typo_ascent * size_64 + units // 2) // units
     line = fc.font.typo_ascent + fc.font.typo_descent + fc.font.typo_gap
-    height = (line * size + upem // 2) // upem
-    return (ascent - dui_face_ascent(fc, size)) * 256 - height * 128
+    height = (line * size_64 + units // 2) // units
+    return (ascent - _dui_face_ascent_64(fc, size_64)) * 256 - height * 128
 
 
 def dui_face_line_height(fc: DuiFace, px: int) -> int:
     """Baseline-to-baseline distance: ascent + descent + line gap."""
+    return _dui_face_line_height_64(fc, _dui_font_clamp_64(px * 64))
+
+
+def _dui_face_line_height_64(fc: DuiFace, size_64: int) -> int:
     if fc.font.err != TTF_OK:
         return 0
-    gap = _dui_glyph_ceil_div(fc.font.line_gap * _dui_glyph_clamp_px(px), fc.font.units_per_em)
-    return dui_face_ascent(fc, px) + dui_face_descent(fc, px) + gap
+    gap = _dui_glyph_ceil_div(fc.font.line_gap * size_64, fc.font.units_per_em * 64)
+    return _dui_face_ascent_64(fc, size_64) + _dui_face_descent_64(fc, size_64) + gap
 
 
 # -------------------------------------------------------------- rasterizer ---
@@ -381,13 +387,13 @@ def _dui_glyph_add_entry(fc: DuiFace, key: int, w: int, h: int, left: int, top: 
     return e
 
 
-def _dui_glyph_rasterize(fc: DuiFace, gid: int, px: int, phase: int, key: int) -> int:
-    """Rasterize glyph `gid` at `px` pixels per em into the pool and add a
+def _dui_glyph_rasterize(fc: DuiFace, gid: int, size_64: int, phase: int, key: int) -> int:
+    """Rasterize glyph `gid` at `size_64` 26.6 pixels per em into the pool and add a
     cache entry. A glyph with no outline, or one whose data is malformed,
     becomes an empty (0 x 0) entry that still has its advance."""
     upem = fc.font.units_per_em
     half = upem // 2
-    adv = (dui_ttf_advance(fc.font, gid) * px * 64 + half) // upem
+    adv = (dui_ttf_advance(fc.font, gid) * size_64 + half) // upem
     out = TtfOutline()
     ok = dui_ttf_outline(fc.font, gid, out)
     npts = len(out.xs)
@@ -414,16 +420,17 @@ def _dui_glyph_rasterize(fc: DuiFace, gid: int, px: int, phase: int, key: int) -
         i += 1
     # Pixel box that contains every scaled point (control points too, so
     # the curves, which stay inside their control polygon).
-    shift = phase * upem
-    bx0 = (x_min * px * 4 + shift) // (upem * 4)
-    bx1 = _dui_glyph_ceil_div(x_max * px * 4 + shift, upem * 4)
-    by0 = (y_min * px) // upem
-    by1 = _dui_glyph_ceil_div(y_max * px, upem)
+    units = upem * 64
+    shift = phase * 16 * upem
+    bx0 = (x_min * size_64 + shift) // units
+    bx1 = _dui_glyph_ceil_div(x_max * size_64 + shift, units)
+    by0 = (y_min * size_64) // units
+    by1 = _dui_glyph_ceil_div(y_max * size_64, units)
     w = bx1 - bx0
     h = by1 - by0
     # A real glyph is a few em at most; anything larger is damaged data and
     # is not worth a huge bitmap.
-    lim = 8 * px + 16
+    lim = (size_64 + 7) // 8 + 16
     if w <= 0 or h <= 0 or w > lim or h > lim:
         return _dui_glyph_add_entry(fc, key, 0, 0, 0, 0, adv, off)
     # Scale to 24.8 bitmap coordinates, y down, origin at the box's top-left.
@@ -433,8 +440,8 @@ def _dui_glyph_rasterize(fc: DuiFace, gid: int, px: int, phase: int, key: int) -
     oy = by1 * 256
     i = 0
     while i < npts:
-        sx.append((out.xs[i] * px * 256 + half) // upem + phase * 64 - ox)
-        sy.append(oy - (out.ys[i] * px * 256 + half) // upem)
+        sx.append((out.xs[i] * size_64 * 4 + half) // upem + phase * 64 - ox)
+        sy.append(oy - (out.ys[i] * size_64 * 4 + half) // upem)
         i += 1
     cells = w * h
     while len(fc.cover) < cells:
@@ -477,13 +484,18 @@ def dui_glyph_get(fc: DuiFace, gid: int, px: int, phase: int = 0) -> int:
     may drop the whole cache); read the entry through the `dui_glyph_*`
     accessors or the `e_*` columns of the face. Returns -1 when the face is
     in an error state."""
+    return _dui_glyph_get_64(fc, gid, _dui_font_clamp_64(px * 64), phase)
+
+
+def _dui_glyph_get_64(fc: DuiFace, gid: int, size_64: int, phase: int) -> int:
     if fc.font.err != TTF_OK:
         return -1
-    px = _dui_glyph_clamp_px(px)
     if gid < 0 or gid >= fc.font.num_glyphs:
         gid = 0
     phase = phase & 3
-    key = (px * 65536 + gid) * 4 + phase
+    # Keep the existing cache keys for whole sizes.
+    size_key = (size_64 >> 6) + (size_64 & 63) * (DUI_GLYPH_MAX_PX + 1)
+    key = (size_key * 65536 + gid) * 4 + phase
     mask = DUI_GLYPH_CACHE_SLOTS - 1
     slot = (key * 40503 + (key >> 18) * 2971) & mask
     e = fc.slots[slot]
@@ -497,7 +509,7 @@ def dui_glyph_get(fc: DuiFace, gid: int, px: int, phase: int = 0) -> int:
     if len(fc.keys) >= DUI_GLYPH_CACHE_MAX or len(fc.pool) >= DUI_GLYPH_POOL_MAX:
         _dui_glyph_cache_clear(fc)
         fc.resets += 1
-    return _dui_glyph_rasterize(fc, gid, px, phase, key)
+    return _dui_glyph_rasterize(fc, gid, size_64, phase, key)
 
 
 def dui_glyph_width(fc: DuiFace, e: int) -> int:
@@ -540,19 +552,22 @@ def dui_glyph_coverage_sum(fc: DuiFace, e: int) -> int:
 
 # ------------------------------------------------------------------- text ---
 
-def _dui_glyph_kern_fx(fc: DuiFace, left: int, right: int, px: int) -> int:
+def _dui_glyph_kern_fx(fc: DuiFace, left: int, right: int, size_64: int) -> int:
     k = dui_ttf_kern(fc.font, left, right)
     if k == 0:
         return 0
-    return (k * px * 64 + fc.font.units_per_em // 2) // fc.font.units_per_em
+    return (k * size_64 + fc.font.units_per_em // 2) // fc.font.units_per_em
 
 
 def dui_glyph_measure_text_fx(fc: DuiFace, s: str, px: int) -> int:
     """Advance of a single-line run in 26.6 pixels: glyph advances plus
     pair kerning. Reads only hmtx/kern; it never rasterizes."""
+    return _dui_glyph_measure_text_64(fc, s, _dui_font_clamp_64(px * 64))
+
+
+def _dui_glyph_measure_text_64(fc: DuiFace, s: str, size_64: int) -> int:
     if fc.font.err != TTF_OK:
         return 0
-    px = _dui_glyph_clamp_px(px)
     upem = fc.font.units_per_em
     half = upem // 2
     pen = 0
@@ -560,8 +575,8 @@ def dui_glyph_measure_text_fx(fc: DuiFace, s: str, px: int) -> int:
     for ch in s:
         g = dui_ttf_glyph_index(fc.font, ord(ch))
         if prev >= 0:
-            pen += _dui_glyph_kern_fx(fc, prev, g, px)
-        pen += (dui_ttf_advance(fc.font, g) * px * 64 + half) // upem
+            pen += _dui_glyph_kern_fx(fc, prev, g, size_64)
+        pen += (dui_ttf_advance(fc.font, g) * size_64 + half) // upem
         prev = g
     return pen
 
@@ -636,9 +651,12 @@ def dui_glyph_draw_text(fc: DuiFace, pix: list[int], pw: int, ph: int, cx0: int,
 
     One glyph per code point in string order, pair kerning from `kern`,
     code points without a glyph draw the font's .notdef box."""
+    return _dui_glyph_draw_text_64(fc, pix, pw, ph, cx0, cy0, cx1, cy1, x, baseline, s, _dui_font_clamp_64(px * 64), color)
+
+
+def _dui_glyph_draw_text_64(fc: DuiFace, pix: list[int], pw: int, ph: int, cx0: int, cy0: int, cx1: int, cy1: int, x: int, baseline: int, s: str, size_64: int, color: int) -> int:
     if fc.font.err != TTF_OK:
         return 0
-    px = _dui_glyph_clamp_px(px)
     if cx0 < 0:
         cx0 = 0
     if cy0 < 0:
@@ -654,14 +672,14 @@ def dui_glyph_draw_text(fc: DuiFace, pix: list[int], pw: int, ph: int, cx0: int,
     for ch in s:
         g = dui_ttf_glyph_index(fc.font, ord(ch))
         if prev >= 0:
-            pen += _dui_glyph_kern_fx(fc, prev, g, px)
+            pen += _dui_glyph_kern_fx(fc, prev, g, size_64)
         cp = ord(ch)
         # Whole-pixel placement for ideographs and kana keeps large text
         # repertoires from filling the cache with four copies of each glyph.
         quarter_x = (pen + 8) >> 4
         if (0x3040 <= cp and cp <= 0x30FF) or (0x3400 <= cp and cp <= 0x4DBF) or (0x4E00 <= cp and cp <= 0x9FFF) or (0x2B740 <= cp and cp <= 0x2B81F):
             quarter_x = ((pen + 32) >> 6) * 4
-        e = dui_glyph_get(fc, g, px, quarter_x & 3)
+        e = _dui_glyph_get_64(fc, g, size_64, quarter_x & 3)
         if fc.e_w[e] > 0 and cy1 > cy0 and cx1 > cx0:
             gx = x + (quarter_x >> 2) + fc.e_left[e]
             gy = baseline - fc.e_top[e]

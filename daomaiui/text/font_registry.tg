@@ -40,10 +40,10 @@
 # within a single-face run.
 
 from daomaiui.text.true_type import TTF_OK, dui_ttf_glyph_index, dui_ttf_advance, dui_ttf_kern
-from daomaiui.text.glyph_cache import DuiFace, dui_face_load_file, dui_face_load, dui_face_ok, dui_face_ascent, dui_face_descent, dui_face_line_height, dui_face_center_offset_fx, dui_glyph_measure_text, dui_glyph_draw_text
+from daomaiui.text.font_size import DUI_FONT_MAX_PX, _dui_font_id, dui_font_size_64, _dui_font_clamp_64
+from daomaiui.text.glyph_cache import DuiFace, dui_face_load_file, dui_face_load, dui_face_ok, _dui_face_ascent_64, _dui_face_descent_64, _dui_face_line_height_64, _dui_face_center_offset_64, _dui_glyph_measure_text_64, _dui_glyph_draw_text_64
 
 DUI_FONTS_MAX = 16           # faces the registry can hold
-_DUI_FONTS_MAX_PX = 1024     # dui_glyph's largest pixel size
 
 # Family handles live above the face-id range so a family handle and a face
 # handle never collide. family_id is 1.. ; the handle's high word is
@@ -236,8 +236,8 @@ def dui_fonts_size_px(font_pt: int, scale_permille: int) -> int:
     px = (font_pt * scale_permille * 96 + 36000) // 72000
     if px < 1:
         return 1
-    if px > _DUI_FONTS_MAX_PX:
-        return _DUI_FONTS_MAX_PX
+    if px > DUI_FONT_MAX_PX:
+        return DUI_FONT_MAX_PX
     return px
 
 
@@ -251,23 +251,14 @@ def dui_fonts_handle(font_id: int, font_pt: int, scale_permille: int) -> int:
 # face cannot be fetched into a local and passed on (E0390/E0403); it has to be
 # used in place.
 
-def _dui_fonts_px(font: int) -> int:
-    px = font & 65535
-    if px < 1:
-        return 1
-    if px > _DUI_FONTS_MAX_PX:
-        return _DUI_FONTS_MAX_PX
-    return px
-
-
-def _dui_fonts_kern_fx(fc: DuiFace, left: int, right: int, px: int) -> int:
+def _dui_fonts_kern_fx(fc: DuiFace, left: int, right: int, size_64: int) -> int:
     k = dui_ttf_kern(fc.font, left, right)
     if k == 0:
         return 0
-    return (k * px * 64 + fc.font.units_per_em // 2) // fc.font.units_per_em
+    return (k * size_64 + fc.font.units_per_em // 2) // fc.font.units_per_em
 
 
-def _dui_fonts_index_at(fc: DuiFace, s: str, px: int, x: int) -> int:
+def _dui_fonts_index_at(fc: DuiFace, s: str, size_64: int, x: int) -> int:
     """Caret stop (code-point index) nearest to pixel offset `x`."""
     if x <= 0 or fc.font.err != TTF_OK:
         return 0
@@ -280,8 +271,8 @@ def _dui_fonts_index_at(fc: DuiFace, s: str, px: int, x: int) -> int:
     for ch in s:
         g = dui_ttf_glyph_index(fc.font, ord(ch))
         if prev >= 0:
-            pen += _dui_fonts_kern_fx(fc, prev, g, px)
-        pen += (dui_ttf_advance(fc.font, g) * px * 64 + half) // upem
+            pen += _dui_fonts_kern_fx(fc, prev, g, size_64)
+        pen += (dui_ttf_advance(fc.font, g) * size_64 + half) // upem
         pos = (pen + 32) >> 6
         if 2 * x < last_pos + pos:
             return i
@@ -291,7 +282,7 @@ def _dui_fonts_index_at(fc: DuiFace, s: str, px: int, x: int) -> int:
     return i
 
 
-def _dui_fonts_fit(fc: DuiFace, s: str, px: int, max_w: int) -> int:
+def _dui_fonts_fit(fc: DuiFace, s: str, size_64: int, max_w: int) -> int:
     """How many leading code points of `s` have an advance <= max_w."""
     if fc.font.err != TTF_OK:
         return 0
@@ -303,8 +294,8 @@ def _dui_fonts_fit(fc: DuiFace, s: str, px: int, max_w: int) -> int:
     for ch in s:
         g = dui_ttf_glyph_index(fc.font, ord(ch))
         if prev >= 0:
-            pen += _dui_fonts_kern_fx(fc, prev, g, px)
-        pen += (dui_ttf_advance(fc.font, g) * px * 64 + half) // upem
+            pen += _dui_fonts_kern_fx(fc, prev, g, size_64)
+        pen += (dui_ttf_advance(fc.font, g) * size_64 + half) // upem
         if ((pen + 32) >> 6) > max_w:
             return i
         prev = g
@@ -312,127 +303,127 @@ def _dui_fonts_fit(fc: DuiFace, s: str, px: int, max_w: int) -> int:
     return i
 
 
-def _metric_on(fc: DuiFace, which: int, px: int) -> int:
+def _metric_on(fc: DuiFace, which: int, size_64: int) -> int:
     if which == 0:
-        return dui_face_ascent(fc, px)
+        return _dui_face_ascent_64(fc, size_64)
     if which == 1:
-        return dui_face_descent(fc, px)
+        return _dui_face_descent_64(fc, size_64)
     if which == 3:
-        return dui_face_center_offset_fx(fc, px)
-    return dui_face_line_height(fc, px)
+        return _dui_face_center_offset_64(fc, size_64)
+    return _dui_face_line_height_64(fc, size_64)
 
 
-def _dui_face_metric(fid: int, which: int, px: int) -> int:
+def _dui_face_metric(fid: int, which: int, size_64: int) -> int:
     if fid == 1:
-        return _metric_on(_DUI_FONTS.f1, which, px)
+        return _metric_on(_DUI_FONTS.f1, which, size_64)
     if fid == 2:
-        return _metric_on(_DUI_FONTS.f2, which, px)
+        return _metric_on(_DUI_FONTS.f2, which, size_64)
     if fid == 3:
-        return _metric_on(_DUI_FONTS.f3, which, px)
+        return _metric_on(_DUI_FONTS.f3, which, size_64)
     if fid == 4:
-        return _metric_on(_DUI_FONTS.f4, which, px)
+        return _metric_on(_DUI_FONTS.f4, which, size_64)
     if fid == 5:
-        return _metric_on(_DUI_FONTS.f5, which, px)
+        return _metric_on(_DUI_FONTS.f5, which, size_64)
     if fid == 6:
-        return _metric_on(_DUI_FONTS.f6, which, px)
+        return _metric_on(_DUI_FONTS.f6, which, size_64)
     if fid == 7:
-        return _metric_on(_DUI_FONTS.f7, which, px)
+        return _metric_on(_DUI_FONTS.f7, which, size_64)
     if fid == 8:
-        return _metric_on(_DUI_FONTS.f8, which, px)
+        return _metric_on(_DUI_FONTS.f8, which, size_64)
     if fid == 9:
-        return _metric_on(_DUI_FONTS.f9, which, px)
+        return _metric_on(_DUI_FONTS.f9, which, size_64)
     if fid == 10:
-        return _metric_on(_DUI_FONTS.f10, which, px)
+        return _metric_on(_DUI_FONTS.f10, which, size_64)
     if fid == 11:
-        return _metric_on(_DUI_FONTS.f11, which, px)
+        return _metric_on(_DUI_FONTS.f11, which, size_64)
     if fid == 12:
-        return _metric_on(_DUI_FONTS.f12, which, px)
+        return _metric_on(_DUI_FONTS.f12, which, size_64)
     if fid == 13:
-        return _metric_on(_DUI_FONTS.f13, which, px)
+        return _metric_on(_DUI_FONTS.f13, which, size_64)
     if fid == 14:
-        return _metric_on(_DUI_FONTS.f14, which, px)
+        return _metric_on(_DUI_FONTS.f14, which, size_64)
     if fid == 15:
-        return _metric_on(_DUI_FONTS.f15, which, px)
+        return _metric_on(_DUI_FONTS.f15, which, size_64)
     if fid == 16:
-        return _metric_on(_DUI_FONTS.f16, which, px)
+        return _metric_on(_DUI_FONTS.f16, which, size_64)
     return 0
 
 
-def _dui_face_measure_px(fid: int, s: str, px: int) -> int:
+def _dui_face_measure_px(fid: int, s: str, size_64: int) -> int:
     if fid == 1:
-        return dui_glyph_measure_text(_DUI_FONTS.f1, s, px)
+        return (_dui_glyph_measure_text_64(_DUI_FONTS.f1, s, size_64) + 32) >> 6
     if fid == 2:
-        return dui_glyph_measure_text(_DUI_FONTS.f2, s, px)
+        return (_dui_glyph_measure_text_64(_DUI_FONTS.f2, s, size_64) + 32) >> 6
     if fid == 3:
-        return dui_glyph_measure_text(_DUI_FONTS.f3, s, px)
+        return (_dui_glyph_measure_text_64(_DUI_FONTS.f3, s, size_64) + 32) >> 6
     if fid == 4:
-        return dui_glyph_measure_text(_DUI_FONTS.f4, s, px)
+        return (_dui_glyph_measure_text_64(_DUI_FONTS.f4, s, size_64) + 32) >> 6
     if fid == 5:
-        return dui_glyph_measure_text(_DUI_FONTS.f5, s, px)
+        return (_dui_glyph_measure_text_64(_DUI_FONTS.f5, s, size_64) + 32) >> 6
     if fid == 6:
-        return dui_glyph_measure_text(_DUI_FONTS.f6, s, px)
+        return (_dui_glyph_measure_text_64(_DUI_FONTS.f6, s, size_64) + 32) >> 6
     if fid == 7:
-        return dui_glyph_measure_text(_DUI_FONTS.f7, s, px)
+        return (_dui_glyph_measure_text_64(_DUI_FONTS.f7, s, size_64) + 32) >> 6
     if fid == 8:
-        return dui_glyph_measure_text(_DUI_FONTS.f8, s, px)
+        return (_dui_glyph_measure_text_64(_DUI_FONTS.f8, s, size_64) + 32) >> 6
     if fid == 9:
-        return dui_glyph_measure_text(_DUI_FONTS.f9, s, px)
+        return (_dui_glyph_measure_text_64(_DUI_FONTS.f9, s, size_64) + 32) >> 6
     if fid == 10:
-        return dui_glyph_measure_text(_DUI_FONTS.f10, s, px)
+        return (_dui_glyph_measure_text_64(_DUI_FONTS.f10, s, size_64) + 32) >> 6
     if fid == 11:
-        return dui_glyph_measure_text(_DUI_FONTS.f11, s, px)
+        return (_dui_glyph_measure_text_64(_DUI_FONTS.f11, s, size_64) + 32) >> 6
     if fid == 12:
-        return dui_glyph_measure_text(_DUI_FONTS.f12, s, px)
+        return (_dui_glyph_measure_text_64(_DUI_FONTS.f12, s, size_64) + 32) >> 6
     if fid == 13:
-        return dui_glyph_measure_text(_DUI_FONTS.f13, s, px)
+        return (_dui_glyph_measure_text_64(_DUI_FONTS.f13, s, size_64) + 32) >> 6
     if fid == 14:
-        return dui_glyph_measure_text(_DUI_FONTS.f14, s, px)
+        return (_dui_glyph_measure_text_64(_DUI_FONTS.f14, s, size_64) + 32) >> 6
     if fid == 15:
-        return dui_glyph_measure_text(_DUI_FONTS.f15, s, px)
+        return (_dui_glyph_measure_text_64(_DUI_FONTS.f15, s, size_64) + 32) >> 6
     if fid == 16:
-        return dui_glyph_measure_text(_DUI_FONTS.f16, s, px)
+        return (_dui_glyph_measure_text_64(_DUI_FONTS.f16, s, size_64) + 32) >> 6
     return 0
 
 
-def _scan_on(fc: DuiFace, which: int, s: str, px: int, arg: int) -> int:
+def _scan_on(fc: DuiFace, which: int, s: str, size_64: int, arg: int) -> int:
     if which == 0:
-        return _dui_fonts_index_at(fc, s, px, arg)
-    return _dui_fonts_fit(fc, s, px, arg)
+        return _dui_fonts_index_at(fc, s, size_64, arg)
+    return _dui_fonts_fit(fc, s, size_64, arg)
 
 
-def _dui_face_scan(fid: int, which: int, s: str, px: int, arg: int) -> int:
+def _dui_face_scan(fid: int, which: int, s: str, size_64: int, arg: int) -> int:
     if fid == 1:
-        return _scan_on(_DUI_FONTS.f1, which, s, px, arg)
+        return _scan_on(_DUI_FONTS.f1, which, s, size_64, arg)
     if fid == 2:
-        return _scan_on(_DUI_FONTS.f2, which, s, px, arg)
+        return _scan_on(_DUI_FONTS.f2, which, s, size_64, arg)
     if fid == 3:
-        return _scan_on(_DUI_FONTS.f3, which, s, px, arg)
+        return _scan_on(_DUI_FONTS.f3, which, s, size_64, arg)
     if fid == 4:
-        return _scan_on(_DUI_FONTS.f4, which, s, px, arg)
+        return _scan_on(_DUI_FONTS.f4, which, s, size_64, arg)
     if fid == 5:
-        return _scan_on(_DUI_FONTS.f5, which, s, px, arg)
+        return _scan_on(_DUI_FONTS.f5, which, s, size_64, arg)
     if fid == 6:
-        return _scan_on(_DUI_FONTS.f6, which, s, px, arg)
+        return _scan_on(_DUI_FONTS.f6, which, s, size_64, arg)
     if fid == 7:
-        return _scan_on(_DUI_FONTS.f7, which, s, px, arg)
+        return _scan_on(_DUI_FONTS.f7, which, s, size_64, arg)
     if fid == 8:
-        return _scan_on(_DUI_FONTS.f8, which, s, px, arg)
+        return _scan_on(_DUI_FONTS.f8, which, s, size_64, arg)
     if fid == 9:
-        return _scan_on(_DUI_FONTS.f9, which, s, px, arg)
+        return _scan_on(_DUI_FONTS.f9, which, s, size_64, arg)
     if fid == 10:
-        return _scan_on(_DUI_FONTS.f10, which, s, px, arg)
+        return _scan_on(_DUI_FONTS.f10, which, s, size_64, arg)
     if fid == 11:
-        return _scan_on(_DUI_FONTS.f11, which, s, px, arg)
+        return _scan_on(_DUI_FONTS.f11, which, s, size_64, arg)
     if fid == 12:
-        return _scan_on(_DUI_FONTS.f12, which, s, px, arg)
+        return _scan_on(_DUI_FONTS.f12, which, s, size_64, arg)
     if fid == 13:
-        return _scan_on(_DUI_FONTS.f13, which, s, px, arg)
+        return _scan_on(_DUI_FONTS.f13, which, s, size_64, arg)
     if fid == 14:
-        return _scan_on(_DUI_FONTS.f14, which, s, px, arg)
+        return _scan_on(_DUI_FONTS.f14, which, s, size_64, arg)
     if fid == 15:
-        return _scan_on(_DUI_FONTS.f15, which, s, px, arg)
+        return _scan_on(_DUI_FONTS.f15, which, s, size_64, arg)
     if fid == 16:
-        return _scan_on(_DUI_FONTS.f16, which, s, px, arg)
+        return _scan_on(_DUI_FONTS.f16, which, s, size_64, arg)
     return 0
 
 
@@ -476,39 +467,39 @@ def _dui_face_present(fid: int, cp: int) -> bool:
     return False
 
 
-def _dui_face_draw_base(fid: int, pix: list[int], pw: int, ph: int, cx0: int, cy0: int, cx1: int, cy1: int, x: int, base: int, s: str, px: int, color: int) -> int:
+def _dui_face_draw_base(fid: int, pix: list[int], pw: int, ph: int, cx0: int, cy0: int, cx1: int, cy1: int, x: int, base: int, s: str, size_64: int, color: int) -> int:
     if fid == 1:
-        return dui_glyph_draw_text(_DUI_FONTS.f1, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, px, color)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f1, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color)
     if fid == 2:
-        return dui_glyph_draw_text(_DUI_FONTS.f2, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, px, color)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f2, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color)
     if fid == 3:
-        return dui_glyph_draw_text(_DUI_FONTS.f3, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, px, color)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f3, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color)
     if fid == 4:
-        return dui_glyph_draw_text(_DUI_FONTS.f4, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, px, color)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f4, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color)
     if fid == 5:
-        return dui_glyph_draw_text(_DUI_FONTS.f5, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, px, color)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f5, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color)
     if fid == 6:
-        return dui_glyph_draw_text(_DUI_FONTS.f6, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, px, color)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f6, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color)
     if fid == 7:
-        return dui_glyph_draw_text(_DUI_FONTS.f7, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, px, color)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f7, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color)
     if fid == 8:
-        return dui_glyph_draw_text(_DUI_FONTS.f8, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, px, color)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f8, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color)
     if fid == 9:
-        return dui_glyph_draw_text(_DUI_FONTS.f9, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, px, color)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f9, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color)
     if fid == 10:
-        return dui_glyph_draw_text(_DUI_FONTS.f10, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, px, color)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f10, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color)
     if fid == 11:
-        return dui_glyph_draw_text(_DUI_FONTS.f11, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, px, color)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f11, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color)
     if fid == 12:
-        return dui_glyph_draw_text(_DUI_FONTS.f12, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, px, color)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f12, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color)
     if fid == 13:
-        return dui_glyph_draw_text(_DUI_FONTS.f13, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, px, color)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f13, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color)
     if fid == 14:
-        return dui_glyph_draw_text(_DUI_FONTS.f14, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, px, color)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f14, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color)
     if fid == 15:
-        return dui_glyph_draw_text(_DUI_FONTS.f15, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, px, color)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f15, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color)
     if fid == 16:
-        return dui_glyph_draw_text(_DUI_FONTS.f16, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, px, color)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f16, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color)
     return 0
 
 
@@ -642,8 +633,8 @@ def dui_font_family_handle(family_id: int, size_px: int) -> int:
     px = size_px
     if px < 1:
         px = 1
-    if px > _DUI_FONTS_MAX_PX:
-        px = _DUI_FONTS_MAX_PX
+    if px > DUI_FONT_MAX_PX:
+        px = DUI_FONT_MAX_PX
     return (_DUI_FAMILY_BASE + family_id) * 65536 + px
 
 
@@ -655,11 +646,11 @@ def dui_font_family_select(family_id: int, font_pt: int, scale_permille: int) ->
 
 def dui_font_is_family(font: int) -> bool:
     """True when `font` is a family handle (not a face handle)."""
-    return (font >> 16) >= _DUI_FAMILY_BASE
+    return _dui_font_id(font) >= _DUI_FAMILY_BASE
 
 
 def _dui_fonts_family_of(font: int) -> int:
-    fam = (font >> 16) - _DUI_FAMILY_BASE
+    fam = _dui_font_id(font) - _DUI_FAMILY_BASE
     if fam < 1 or fam > _DUI_FONTS.fam_count:
         return 0
     return fam
@@ -667,7 +658,7 @@ def _dui_fonts_family_of(font: int) -> int:
 
 # ---------------------------------------------------- family measure/draw ---
 
-def _dui_family_measure_px(fam: int, s: str, px: int) -> int:
+def _dui_family_measure_px(fam: int, s: str, size_64: int) -> int:
     """Width of `s` in whole pixels, each code point measured in the face the
     chain picks for it. Per code point (no cross-face kerning) so that width,
     fit and caret placement stay exactly consistent."""
@@ -675,11 +666,11 @@ def _dui_family_measure_px(fam: int, s: str, px: int) -> int:
     for ch in s:
         fid = dui_font_family_pick(fam, ord(ch))
         if fid != 0:
-            total += _dui_face_measure_px(fid, ch, px)
+            total += _dui_face_measure_px(fid, ch, size_64)
     return total
 
 
-def _dui_family_metric(fam: int, which: int, px: int) -> int:
+def _dui_family_metric(fam: int, which: int, size_64: int) -> int:
     """Line metric of a family: the largest over the faces in its chain, so the
     line box holds every face that might appear on it."""
     best = 0
@@ -687,14 +678,14 @@ def _dui_family_metric(fam: int, which: int, px: int) -> int:
     n = len(_DUI_FONTS.fam_owner)
     while i < n:
         if _DUI_FONTS.fam_owner[i] == fam:
-            v = _dui_face_metric(_DUI_FONTS.fam_fid[i], which, px)
+            v = _dui_face_metric(_DUI_FONTS.fam_fid[i], which, size_64)
             if v > best:
                 best = v
         i += 1
     return best
 
 
-def _dui_family_index_at(fam: int, s: str, px: int, x: int) -> int:
+def _dui_family_index_at(fam: int, s: str, size_64: int, x: int) -> int:
     if x <= 0:
         return 0
     pen = 0
@@ -704,7 +695,7 @@ def _dui_family_index_at(fam: int, s: str, px: int, x: int) -> int:
         fid = dui_font_family_pick(fam, ord(ch))
         adv = 0
         if fid != 0:
-            adv = _dui_face_measure_px(fid, ch, px)
+            adv = _dui_face_measure_px(fid, ch, size_64)
         pen += adv
         if 2 * x < last_pos + pen:
             return i
@@ -713,7 +704,7 @@ def _dui_family_index_at(fam: int, s: str, px: int, x: int) -> int:
     return i
 
 
-def _dui_family_fit(fam: int, s: str, px: int, max_w: int) -> int:
+def _dui_family_fit(fam: int, s: str, size_64: int, max_w: int) -> int:
     if max_w < 0:
         return 0
     pen = 0
@@ -721,17 +712,17 @@ def _dui_family_fit(fam: int, s: str, px: int, max_w: int) -> int:
     for ch in s:
         fid = dui_font_family_pick(fam, ord(ch))
         if fid != 0:
-            pen += _dui_face_measure_px(fid, ch, px)
+            pen += _dui_face_measure_px(fid, ch, size_64)
         if pen > max_w:
             return i
         i += 1
     return i
 
 
-def _dui_family_draw(fam: int, pix: list[int], pw: int, ph: int, cx0: int, cy0: int, cx1: int, cy1: int, x: int, y: int, s: str, px: int, color: int) -> int:
+def _dui_family_draw(fam: int, pix: list[int], pw: int, ph: int, cx0: int, cy0: int, cx1: int, cy1: int, x: int, y: int, s: str, size_64: int, color: int) -> int:
     """Draw `s` with per-code-point fallback: maximal runs of one face are
     drawn with that face, all on the family's shared baseline."""
-    base = y + _dui_family_metric(fam, 0, px)
+    base = y + _dui_family_metric(fam, 0, size_64)
     penx = x
     run = ""
     cur = 0
@@ -739,12 +730,12 @@ def _dui_family_draw(fam: int, pix: list[int], pw: int, ph: int, cx0: int, cy0: 
         fid = dui_font_family_pick(fam, ord(ch))
         if fid != cur:
             if len(run) > 0 and cur != 0:
-                penx += _dui_face_draw_base(cur, pix, pw, ph, cx0, cy0, cx1, cy1, penx, base, run, px, color)
+                penx += _dui_face_draw_base(cur, pix, pw, ph, cx0, cy0, cx1, cy1, penx, base, run, size_64, color)
             run = ""
             cur = fid
         run = run + ch
     if len(run) > 0 and cur != 0:
-        penx += _dui_face_draw_base(cur, pix, pw, ph, cx0, cy0, cx1, cy1, penx, base, run, px, color)
+        penx += _dui_face_draw_base(cur, pix, pw, ph, cx0, cy0, cx1, cy1, penx, base, run, size_64, color)
     return penx - x
 
 
@@ -754,52 +745,52 @@ def _dui_family_draw(fam: int, pix: list[int], pw: int, ph: int, cx0: int, cy0: 
 
 def dui_fonts_text_advance(s: str, font: int) -> int:
     """Advance of a single-line run in whole pixels."""
-    fid = font >> 16
-    px = _dui_fonts_px(font)
+    fid = _dui_font_id(font)
+    size_64 = _dui_font_clamp_64(dui_font_size_64(font))
     if fid >= _DUI_FAMILY_BASE:
         fam = _dui_fonts_family_of(font)
         if fam == 0:
             return 0
-        return _dui_family_measure_px(fam, s, px)
+        return _dui_family_measure_px(fam, s, size_64)
     if fid < 1 or fid > _DUI_FONTS.count:
         return 0
-    return _dui_face_measure_px(fid, s, px)
+    return _dui_face_measure_px(fid, s, size_64)
 
 
 def dui_fonts_ascent(font: int) -> int:
     """Pixels from the top of a line box to the baseline."""
-    fid = font >> 16
-    px = _dui_fonts_px(font)
+    fid = _dui_font_id(font)
+    size_64 = _dui_font_clamp_64(dui_font_size_64(font))
     if fid >= _DUI_FAMILY_BASE:
         fam = _dui_fonts_family_of(font)
         if fam == 0:
             return 0
-        return _dui_family_metric(fam, 0, px)
+        return _dui_family_metric(fam, 0, size_64)
     if fid < 1 or fid > _DUI_FONTS.count:
         return 0
-    return _dui_face_metric(fid, 0, px)
+    return _dui_face_metric(fid, 0, size_64)
 
 
 def dui_fonts_descent(font: int) -> int:
     """Pixels from the baseline to the bottom of a line box (positive)."""
-    fid = font >> 16
-    px = _dui_fonts_px(font)
+    fid = _dui_font_id(font)
+    size_64 = _dui_font_clamp_64(dui_font_size_64(font))
     if fid >= _DUI_FAMILY_BASE:
         fam = _dui_fonts_family_of(font)
         if fam == 0:
             return 0
-        return _dui_family_metric(fam, 1, px)
+        return _dui_family_metric(fam, 1, size_64)
     if fid < 1 or fid > _DUI_FONTS.count:
         return 0
-    return _dui_face_metric(fid, 1, px)
+    return _dui_face_metric(fid, 1, size_64)
 
 
 def dui_fonts_center_offset_fx(font: int) -> int:
     """24.8 offset from a single registered face's typographic center to its draw origin."""
-    fid = font >> 16
+    fid = _dui_font_id(font)
     if fid < 1 or fid > _DUI_FONTS.count:
         return 0
-    return _dui_face_metric(fid, 3, _dui_fonts_px(font))
+    return _dui_face_metric(fid, 3, _dui_font_clamp_64(dui_font_size_64(font)))
 
 
 def dui_fonts_text_height(font: int) -> int:
@@ -809,45 +800,45 @@ def dui_fonts_text_height(font: int) -> int:
 
 def dui_fonts_line_height(font: int) -> int:
     """Baseline-to-baseline distance: ascent + descent + line gap."""
-    fid = font >> 16
-    px = _dui_fonts_px(font)
+    fid = _dui_font_id(font)
+    size_64 = _dui_font_clamp_64(dui_font_size_64(font))
     if fid >= _DUI_FAMILY_BASE:
         fam = _dui_fonts_family_of(font)
         if fam == 0:
             return 0
-        return _dui_family_metric(fam, 2, px)
+        return _dui_family_metric(fam, 2, size_64)
     if fid < 1 or fid > _DUI_FONTS.count:
         return 0
-    return _dui_face_metric(fid, 2, px)
+    return _dui_face_metric(fid, 2, size_64)
 
 
 def dui_fonts_text_index_at(s: str, font: int, x: int) -> int:
     """Caret stop (code-point index, 0..len(s)) nearest to pixel offset `x`
     from the start of the run."""
-    fid = font >> 16
-    px = _dui_fonts_px(font)
+    fid = _dui_font_id(font)
+    size_64 = _dui_font_clamp_64(dui_font_size_64(font))
     if fid >= _DUI_FAMILY_BASE:
         fam = _dui_fonts_family_of(font)
         if fam == 0:
             return 0
-        return _dui_family_index_at(fam, s, px, x)
+        return _dui_family_index_at(fam, s, size_64, x)
     if fid < 1 or fid > _DUI_FONTS.count:
         return 0
-    return _dui_face_scan(fid, 0, s, px, x)
+    return _dui_face_scan(fid, 0, s, size_64, x)
 
 
 def dui_fonts_text_fit(s: str, font: int, max_w: int) -> int:
     """How many leading code points of `s` fit in `max_w` pixels."""
-    fid = font >> 16
-    px = _dui_fonts_px(font)
+    fid = _dui_font_id(font)
+    size_64 = _dui_font_clamp_64(dui_font_size_64(font))
     if fid >= _DUI_FAMILY_BASE:
         fam = _dui_fonts_family_of(font)
         if fam == 0:
             return 0
-        return _dui_family_fit(fam, s, px, max_w)
+        return _dui_family_fit(fam, s, size_64, max_w)
     if fid < 1 or fid > _DUI_FONTS.count:
         return 0
-    return _dui_face_scan(fid, 1, s, px, max_w)
+    return _dui_face_scan(fid, 1, s, size_64, max_w)
 
 
 def dui_fonts_draw_text(pix: list[int], pw: int, ph: int, cx0: int, cy0: int, cx1: int, cy1: int, x: int, y: int, s: str, font: int, color: int) -> int:
@@ -855,14 +846,14 @@ def dui_fonts_draw_text(pix: list[int], pw: int, ph: int, cx0: int, cy0: int, cx
     a `pw` x `ph` pixel buffer (0xAARRGGBB, row-major), clipped to
     [cx0, cx1) x [cy0, cy1). Returns the advance in pixels, or -1 when the
     handle's font id is not registered (nothing is drawn)."""
-    fid = font >> 16
-    px = _dui_fonts_px(font)
+    fid = _dui_font_id(font)
+    size_64 = _dui_font_clamp_64(dui_font_size_64(font))
     if fid >= _DUI_FAMILY_BASE:
         fam = _dui_fonts_family_of(font)
         if fam == 0:
             return -1
-        return _dui_family_draw(fam, pix, pw, ph, cx0, cy0, cx1, cy1, x, y, s, px, color)
+        return _dui_family_draw(fam, pix, pw, ph, cx0, cy0, cx1, cy1, x, y, s, size_64, color)
     if fid < 1 or fid > _DUI_FONTS.count:
         return -1
-    base = y + _dui_face_metric(fid, 0, px)
-    return _dui_face_draw_base(fid, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, px, color)
+    base = y + _dui_face_metric(fid, 0, size_64)
+    return _dui_face_draw_base(fid, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color)

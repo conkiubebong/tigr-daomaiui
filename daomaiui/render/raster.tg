@@ -20,6 +20,7 @@
 # there. See DESIGN.md 6. Importing this module runs nothing of its own.
 
 from daomaiui.core.types import UiDrawList, DUI_CMD_STRIDE, DUI_CMD_CLIP, DUI_CMD_RECT, DUI_CMD_LINE, DUI_CMD_TEXT, DUI_CMD_IMAGE, DUI_CMD_RRECT, DUI_CMD_RRECT_STROKE, DUI_CMD_SHADOW, DUI_CMD_ELLIPSE, DUI_CMD_ARC, DUI_CMD_SWEEP, DUI_CMD_PATH
+from daomaiui.text.font_size import dui_font_resize_64, dui_font_size_64
 from daomaiui.text.labels import dui_builtin_scale, DUI_BUILTIN_CELL_W, DUI_BUILTIN_GLYPH_W, DUI_BUILTIN_GLYPH_H
 from daomaiui.text.font_bitmap import dui_font5x7_columns, DUI_FONT5X7_FIRST, DUI_FONT5X7_LAST
 from daomaiui.text.font_registry import dui_fonts_draw_text, dui_fonts_text_advance, dui_fonts_text_height
@@ -745,22 +746,27 @@ class UiFramebuffer:
                     self.aa_round_rect(pen, y, DUI_BUILTIN_GLYPH_W * k, DUI_BUILTIN_GLYPH_H * k, color, 0, k)
                 pen += DUI_BUILTIN_CELL_W * k
             return
-        px = font & 65535
-        if px < 1:
-            px = 1
+        size_64 = dui_font_size_64(font)
+        if size_64 < 64:
+            size_64 = 64
         sc = self.paint.xf_scale
-        spx = (px * sc + 32768) >> 16
-        if spx < 4:
-            spx = 4
-        if spx > 400:
-            spx = 400
-        sfont = (font >> 16) * 65536 + spx
-        ks = (spx * 65536) // px
+        scaled_64 = 0
+        if (size_64 & 63) == 0:
+            whole_px = size_64 >> 6
+            scaled_64 = (((whole_px * sc + 32768) >> 16) << 6)
+        else:
+            scaled_64 = (size_64 * sc + 32768) >> 16
+        if scaled_64 < 4 * 64:
+            scaled_64 = 4 * 64
+        if scaled_64 > 400 * 64:
+            scaled_64 = 400 * 64
+        sfont = dui_font_resize_64(font, scaled_64)
+        ks = (scaled_64 * 65536) // size_64
         adv = dui_fonts_text_advance(s, sfont)
         if adv < 0:
             self.skipped += 1
             return
-        m = spx // 2 + 2
+        m = scaled_64 // 128 + 2
         mw = adv + 2 * m
         mh = dui_fonts_text_height(sfont) + 2 * m
         self._xt_clear(mw * mh)

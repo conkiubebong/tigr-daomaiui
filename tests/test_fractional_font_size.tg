@@ -1,0 +1,95 @@
+# Verify fractional TrueType sizes on the normal draw-list and raster paths.
+from daomaiui.core.context import Ui
+from daomaiui.core.types import UiDrawList, UiInput
+from daomaiui.render.effects import dfx_translate_begin, dfx_transform_end
+from daomaiui.render.raster import UiFramebuffer, dui_render
+from daomaiui.text.font_registry import dui_font_family, dui_font_family_add, dui_font_family_handle, dui_font_is_family, dui_fonts_load_bytes, dui_fonts_text_advance, dui_fonts_text_fit, dui_fonts_text_index_at
+from daomaiui.text.font_size import dui_font_resize_64, dui_font_size_64
+from daomaiui.text.labels import dui_font_handle, dui_font_id
+from tests.demo.test_font import dui_ttf_test_font_bytes
+
+_TEXT = "ABCABCABC"
+_W = 120
+_H = 24
+
+
+def render(fb: UiFramebuffer, font: int):
+    draw = UiDrawList()
+    draw.text(2, 2, _W - 2, _H - 2, 0xFFFFFFFF, _TEXT, font)
+    assert draw.p2(0) == font, "draw list preserves the complete font handle"
+    fb.resize(_W, _H)
+    dui_render(fb, draw)
+    assert fb.skipped == 0, "a fractional face is registered"
+    assert fb.xf_masks == 0, "upright text is rasterized from outlines"
+    ink = 0
+    for p in fb.pix:
+        if (p & 255) != 0:
+            ink += 1
+    assert ink > 0, "text paints visible pixels"
+
+
+def different(a: UiFramebuffer, b: UiFramebuffer) -> bool:
+    i = 0
+    while i < _W * _H:
+        if a.pix[i] != b.pix[i]:
+            return True
+        i += 1
+    return False
+
+
+def main():
+    fid = dui_fonts_load_bytes(dui_ttf_test_font_bytes())
+    assert fid > 0, "fixture TrueType face loaded"
+    small = dui_font_handle(fid, 10)
+    large = dui_font_handle(fid, 11)
+    half = dui_font_resize_64(small, 10 * 64 + 32)
+    assert dui_font_resize_64(small, 11 * 64) == large
+    assert dui_font_id(half) == fid
+    assert dui_font_size_64(half) == 10 * 64 + 32
+    assert dui_font_size_64(dui_font_resize_64(half, 0)) == 64
+    assert dui_font_size_64(dui_font_resize_64(half, 1025 * 64)) == 1024 * 64
+
+    advance = dui_fonts_text_advance(_TEXT, half)
+    assert dui_fonts_text_advance(_TEXT, small) < advance
+    assert advance < dui_fonts_text_advance(_TEXT, large)
+    assert dui_fonts_text_index_at(_TEXT, half, advance) == len(_TEXT)
+    assert dui_fonts_text_fit(_TEXT, half, advance) == len(_TEXT)
+    assert dui_fonts_text_fit(_TEXT, half, advance - 1) == len(_TEXT) - 1
+
+    fb_small = UiFramebuffer()
+    fb_large = UiFramebuffer()
+    fb_half = UiFramebuffer()
+    render(fb_small, small)
+    render(fb_large, large)
+    render(fb_half, half)
+    assert different(fb_small, fb_half), "10.5 px glyph raster differs from 10 px"
+    assert different(fb_large, fb_half), "10.5 px glyph raster differs from 11 px"
+
+    fam = dui_font_family("FractionalTest")
+    assert dui_font_family_add(fam, fid)
+    family_font = dui_font_resize_64(dui_font_family_handle(fam, 10), 10 * 64 + 32)
+    assert dui_font_is_family(family_font)
+    fb_repeat = UiFramebuffer()
+    render(fb_repeat, family_font)
+    assert not different(fb_half, fb_repeat), "one-face family reuses the same glyph coverage"
+
+    render(fb_repeat, half)
+    assert not different(fb_half, fb_repeat), "cached fractional raster is stable"
+    ui = Ui()
+    inp = UiInput()
+    inp.screen_w = _W
+    inp.screen_h = _H
+    ui.begin_frame(inp)
+    dfx_translate_begin(ui, 128, 0)
+    ui.paint_text(2, 2, _TEXT, half, 0xFFFFFFFF)
+    dfx_transform_end(ui)
+    ui.end_frame()
+    fb_repeat.resize(_W, _H)
+    dui_render(fb_repeat, ui.draw)
+    assert fb_repeat.skipped == 0 and fb_repeat.xf_masks == 1
+    assert different(fb_half, fb_repeat), "fractional translation shifts the raster"
+
+    print("Fractional TrueType size and integer compatibility passed")
+
+
+main()

@@ -78,6 +78,11 @@ Each heading is a dotted import path. Import a top-level function with `from <pa
 - `dui_glyph_measure_text(fc: DuiFace, s: str, px: int) -> int` — Advance width of a single-line run in whole pixels (rounded). This is the value `dui_glyph_draw_text` returns for the same arguments.
 - `dui_glyph_draw_text(fc: DuiFace, pix: list[int], pw: int, ph: int, cx0: int, cy0: int, cx1: int, cy1: int, x: int, baseline: int, s: str, px: int, color: int) -> int` — Draw a single-line run into a framebuffer and return its advance in pixels. `pix` is `pw` x `ph` pixels, one int each, 0xAARRGGBB, row-major (the layout of `UiFramebuffer.pix`). [cx0, cx1) x [cy0, cy1) is the clip rectangle. The pen starts at x; `baseline` is the y of the baseline, which lies on the boundary between pixel rows `baseline - 1` and `baseline` (a flat-bottomed letter's last inked row is `baseline - 1`). A line whose top is at `y` uses `baseline = y + dui_face_ascent(fc, px)`. `px` is pixels per em; `color` is 0xAARRGGBB, its alpha scales the coverage. One glyph per code point in string order, pair kerning from `kern`, code points without a glyph draw the font's .notdef box.
 
+## `daomaiui.text.font_size`
+
+- `dui_font_resize_64(font: int, size_64: int) -> int` — Resize an existing face or family handle in units of 1/64 physical pixel. Face and family sizes are clamped to 1–1024 pixels. Whole sizes keep their existing handles.
+- `dui_font_size_64(font: int) -> int` — Read the size of a font handle in units of 1/64 physical pixel.
+
 ## `daomaiui.text.labels`
 
 - `dui_hash_str(seed: int, s: str) -> int` — 32-bit FNV-1a of the code points of `s`, chained on `seed` (the parent scope's id). Never returns 0.
@@ -86,7 +91,7 @@ Each heading is a dotted import path. Import a top-level function with `from <pa
 - `dui_label_id_part(label: str) -> str` — The part of a label that is hashed into the widget id. "Save" -> "Save" (text is the id) "Save##row3" -> "Save##row3" (same text, different id) "Count 7###cnt" -> "cnt" (text may change, id stays)
 - `dui_font_handle(font_id: int, size_px: int) -> int` — Pack the font ID and pixel size into a font handle.
 - `dui_font_id(font: int) -> int` — Extract the font ID from a handle.
-- `dui_font_size_px(font: int) -> int` — Extract the pixel size from a handle.
+- `dui_font_size_px(font: int) -> int` — Extract the integer portion of the pixel size from a handle.
 - `dui_builtin_scale(font: int) -> int` — Integer pixel scale k of a built-in font handle (size_px = 8 k).
 - `dui_builtin_font(font_pt: int, scale_permille: int) -> int` — Built-in font handle nearest to `font_pt` points at the given scale.
 - `dui_font_select(font_id: int, font_pt: int, scale_permille: int) -> int` — Font handle for widget text: font `font_id` at `font_pt` points and the given DPI scale. Id 0, or an id that is not registered, gives the built-in bitmap font (whose size is the nearest multiple of 8 px to `font_pt` PIXELS at 100 %). A TrueType face takes `font_pt` as typographic points: size_px = font_pt * scale * 96 / (72 * 1000).

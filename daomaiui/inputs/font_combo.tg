@@ -15,6 +15,7 @@ from daomaiui.inputs._shared.sw import _din_sw
 from daomaiui.inputs.line_edit import _DIN_MEM_FC, _DIN_SLOT_BTN
 from daomaiui.theme.style_sheet import DSS_CHECKED, DSS_COLOR, DSS_HOVER, dss_box_end, dss_color, dss_is_set, dss_rule_count
 from daomaiui.text.font_registry import dui_fonts_has
+from daomaiui.text.font_size import dui_font_resize_64, dui_font_size_64
 from daomaiui.render.paint import DUI_STROKE_INSIDE
 from daomaiui.text.labels import dui_hash_int, dui_hash_str, dui_label_text, dui_text_height, dui_text_width
 from daomaiui.text.layout import dui_text_ellipsis
@@ -204,5 +205,5 @@ def _din_face(ui: Ui, font_ids: list[int], i: int) -> int:
     if i < len(font_ids):
         fid = font_ids[i]
         if dui_fonts_has(fid):
-            return fid * 65536 + ui.font % 65536
+            return dui_font_resize_64(fid * 65536, dui_font_size_64(ui.font))
     return ui.font

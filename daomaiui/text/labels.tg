@@ -2,6 +2,7 @@
 # Pure functions; importing this module runs nothing of its own (it imports the
 # font registry, dui_fonts). See DESIGN.md 3.3, 6.2.
 
+from daomaiui.text.font_size import _dui_font_id
 from daomaiui.text.font_registry import dui_fonts_has, dui_fonts_handle, dui_fonts_text_advance, dui_fonts_text_height, dui_fonts_line_height, dui_fonts_text_index_at, dui_fonts_text_fit
 
 # ------------------------------------------------------------- identity ---
@@ -66,7 +67,7 @@ def dui_label_id_part(label: str) -> str:
 
 # -------------------------------------------------------------- metrics ---
 #
-# A font handle is one int: (font_id << 16) | size_px. Font 0 is the built-in
+# A whole-size font handle is (font_id << 16) | size_px. Font 0 is the built-in
 # 5x7 bitmap font (dui_font5x7); its sizes are multiples of 8 px and a glyph
 # cell is 6 x 8 design pixels (5x7 glyph + 1 px advance gap). Font ids >= 1
 # are TrueType faces in the registry (dui_fonts); every metric function below
@@ -84,7 +85,7 @@ def dui_font_handle(font_id: int, size_px: int) -> int:
 
 
 def dui_font_id(font: int) -> int:
-    return font >> 16
+    return _dui_font_id(font)
 
 
 def dui_font_size_px(font: int) -> int:

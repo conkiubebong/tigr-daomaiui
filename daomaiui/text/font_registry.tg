@@ -350,38 +350,42 @@ def _dui_face_metric(fid: int, which: int, size_64: int) -> int:
 
 
 def _dui_face_measure_px(fid: int, s: str, size_64: int) -> int:
+    return (_dui_face_measure_64(fid, s, size_64) + 32) >> 6
+
+
+def _dui_face_measure_64(fid: int, s: str, size_64: int) -> int:
     if fid == 1:
-        return (_dui_glyph_measure_text_64(_DUI_FONTS.f1, s, size_64) + 32) >> 6
+        return _dui_glyph_measure_text_64(_DUI_FONTS.f1, s, size_64)
     if fid == 2:
-        return (_dui_glyph_measure_text_64(_DUI_FONTS.f2, s, size_64) + 32) >> 6
+        return _dui_glyph_measure_text_64(_DUI_FONTS.f2, s, size_64)
     if fid == 3:
-        return (_dui_glyph_measure_text_64(_DUI_FONTS.f3, s, size_64) + 32) >> 6
+        return _dui_glyph_measure_text_64(_DUI_FONTS.f3, s, size_64)
     if fid == 4:
-        return (_dui_glyph_measure_text_64(_DUI_FONTS.f4, s, size_64) + 32) >> 6
+        return _dui_glyph_measure_text_64(_DUI_FONTS.f4, s, size_64)
     if fid == 5:
-        return (_dui_glyph_measure_text_64(_DUI_FONTS.f5, s, size_64) + 32) >> 6
+        return _dui_glyph_measure_text_64(_DUI_FONTS.f5, s, size_64)
     if fid == 6:
-        return (_dui_glyph_measure_text_64(_DUI_FONTS.f6, s, size_64) + 32) >> 6
+        return _dui_glyph_measure_text_64(_DUI_FONTS.f6, s, size_64)
     if fid == 7:
-        return (_dui_glyph_measure_text_64(_DUI_FONTS.f7, s, size_64) + 32) >> 6
+        return _dui_glyph_measure_text_64(_DUI_FONTS.f7, s, size_64)
     if fid == 8:
-        return (_dui_glyph_measure_text_64(_DUI_FONTS.f8, s, size_64) + 32) >> 6
+        return _dui_glyph_measure_text_64(_DUI_FONTS.f8, s, size_64)
     if fid == 9:
-        return (_dui_glyph_measure_text_64(_DUI_FONTS.f9, s, size_64) + 32) >> 6
+        return _dui_glyph_measure_text_64(_DUI_FONTS.f9, s, size_64)
     if fid == 10:
-        return (_dui_glyph_measure_text_64(_DUI_FONTS.f10, s, size_64) + 32) >> 6
+        return _dui_glyph_measure_text_64(_DUI_FONTS.f10, s, size_64)
     if fid == 11:
-        return (_dui_glyph_measure_text_64(_DUI_FONTS.f11, s, size_64) + 32) >> 6
+        return _dui_glyph_measure_text_64(_DUI_FONTS.f11, s, size_64)
     if fid == 12:
-        return (_dui_glyph_measure_text_64(_DUI_FONTS.f12, s, size_64) + 32) >> 6
+        return _dui_glyph_measure_text_64(_DUI_FONTS.f12, s, size_64)
     if fid == 13:
-        return (_dui_glyph_measure_text_64(_DUI_FONTS.f13, s, size_64) + 32) >> 6
+        return _dui_glyph_measure_text_64(_DUI_FONTS.f13, s, size_64)
     if fid == 14:
-        return (_dui_glyph_measure_text_64(_DUI_FONTS.f14, s, size_64) + 32) >> 6
+        return _dui_glyph_measure_text_64(_DUI_FONTS.f14, s, size_64)
     if fid == 15:
-        return (_dui_glyph_measure_text_64(_DUI_FONTS.f15, s, size_64) + 32) >> 6
+        return _dui_glyph_measure_text_64(_DUI_FONTS.f15, s, size_64)
     if fid == 16:
-        return (_dui_glyph_measure_text_64(_DUI_FONTS.f16, s, size_64) + 32) >> 6
+        return _dui_glyph_measure_text_64(_DUI_FONTS.f16, s, size_64)
     return 0
 
 
@@ -745,16 +749,21 @@ def _dui_family_draw(fam: int, pix: list[int], pw: int, ph: int, cx0: int, cy0: 
 
 def dui_fonts_text_advance(s: str, font: int) -> int:
     """Advance of a single-line run in whole pixels."""
+    return (dui_fonts_text_advance_64(s, font) + 32) >> 6
+
+
+def dui_fonts_text_advance_64(s: str, font: int) -> int:
+    """Advance in 1/64 physical pixels. Families use their rounded per-face advances."""
     fid = _dui_font_id(font)
     size_64 = _dui_font_clamp_64(dui_font_size_64(font))
     if fid >= _DUI_FAMILY_BASE:
         fam = _dui_fonts_family_of(font)
         if fam == 0:
             return 0
-        return _dui_family_measure_px(fam, s, size_64)
+        return _dui_family_measure_px(fam, s, size_64) * 64
     if fid < 1 or fid > _DUI_FONTS.count:
         return 0
-    return _dui_face_measure_px(fid, s, size_64)
+    return _dui_face_measure_64(fid, s, size_64)
 
 
 def dui_fonts_ascent(font: int) -> int:

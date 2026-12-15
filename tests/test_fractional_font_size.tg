@@ -3,7 +3,7 @@ from daomaiui.core.context import Ui
 from daomaiui.core.types import UiDrawList, UiInput
 from daomaiui.render.effects import dfx_translate_begin, dfx_transform_end
 from daomaiui.render.raster import UiFramebuffer, dui_render
-from daomaiui.text.font_registry import dui_font_family, dui_font_family_add, dui_font_family_handle, dui_font_is_family, dui_fonts_load_bytes, dui_fonts_text_advance, dui_fonts_text_fit, dui_fonts_text_index_at
+from daomaiui.text.font_registry import dui_font_family, dui_font_family_add, dui_font_family_handle, dui_font_is_family, dui_fonts_load_bytes, dui_fonts_text_advance, dui_fonts_text_advance_64, dui_fonts_text_fit, dui_fonts_text_index_at
 from daomaiui.text.font_size import dui_font_resize_64, dui_font_size_64
 from daomaiui.text.labels import dui_font_handle, dui_font_id
 from tests.demo.test_font import dui_ttf_test_font_bytes
@@ -50,6 +50,10 @@ def main():
     assert dui_font_size_64(dui_font_resize_64(half, 1025 * 64)) == 1024 * 64
 
     advance = dui_fonts_text_advance(_TEXT, half)
+    advance_64 = dui_fonts_text_advance_64(_TEXT, half)
+    assert dui_fonts_text_advance_64(_TEXT, small) < advance_64
+    assert advance_64 < dui_fonts_text_advance_64(_TEXT, large)
+    assert ((advance_64 + 32) >> 6) == advance, "round the run only after positioning"
     assert dui_fonts_text_advance(_TEXT, small) < advance
     assert advance < dui_fonts_text_advance(_TEXT, large)
     assert dui_fonts_text_index_at(_TEXT, half, advance) == len(_TEXT)

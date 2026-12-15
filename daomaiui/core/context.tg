@@ -285,6 +285,9 @@ class Ui:
     events: list[int]
     event_texts: list[str]
     cancel_open: bool        # Escape went down this frame and nothing has used it yet (`take_cancel`)
+    escape_keep_id: int     # focused widget that claimed unmodified Escape last frame
+    escape_keep_next: int   # claim renewed during this frame, validated at end_frame
+    escape_local_id: int    # the recipient of this frame's routed Escape
     ev_repaint: bool         # an event changed something painted (a popup closed): ask for a frame
 
     # Primary press bookkeeping beyond `active_id`.
@@ -433,6 +436,9 @@ class Ui:
         self.events = []
         self.event_texts = []
         self.cancel_open = False
+        self.escape_keep_id = 0
+        self.escape_keep_next = 0
+        self.escape_local_id = 0
         self.ev_repaint = False
         self.btn_down = False
         self.active_sense = 0
@@ -701,6 +707,8 @@ class Ui:
         self.popup_begun = False
         self.popup_just_opened = False
         self.cancel_open = False
+        self.escape_keep_next = 0
+        self.escape_local_id = 0
         self.ev_repaint = False
         self.press_id = 0
         self.release_id = 0
@@ -840,6 +848,9 @@ class Ui:
         if not self.tab_keep_seen:
             self.tab_keep_id = 0
         self.tab_keep_seen = False
+        self.escape_keep_id = 0
+        if self.focus_id == self.escape_keep_next:
+            self.escape_keep_id = self.escape_keep_next
         # A popup nobody submitted this frame is gone.
         if self.popup_id != 0 and not self.popup_seen:
             self.popup_id = 0
@@ -912,9 +923,8 @@ class Ui:
                 elif a == DUI_KEY_TAB:
                     self._move_focus((b & DUI_MOD_SHIFT) != 0)
                     self._clear_keys()
-                elif a == DUI_KEY_ESCAPE and self._cancel_route():
-                    # Used up: it closed the popup or the top-most modal, and
-                    # is not delivered to the focused widget.
+                elif a == DUI_KEY_ESCAPE and self._cancel_route(b):
+                    # Already handled by the popup, focused widget, or modal.
                     self.key_cancel = True
                 else:
                     self.key_ev.append(1)
@@ -954,10 +964,8 @@ class Ui:
         return c
 
     def take_cancel(self) -> bool:
-        """True once per Escape press that nothing has used yet: not a popup
-        or a modal (they close first, top-most first), and no earlier caller
-        of this method. Application layers call it top-most first, so one
-        Escape closes one thing:
+        """True once per Escape press that no popup, focused widget, modal,
+        or earlier caller used. Application layers call it top-most first:
 
             if large_view_open and ui.take_cancel():
                 large_view_open = False
@@ -968,11 +976,31 @@ class Ui:
             return True
         return False
 
-    def _cancel_route(self) -> bool:
-        """Escape went down: close the popup, else the top-most modal.
-        Returns True when it closed something."""
+    def take_local_escape(self, wid: int) -> bool:
+        """After submitting widget `wid`, call every frame it wants Escape.
+
+        An unmodified Escape goes to the open popup first, then to this
+        widget if it claimed Escape and still has focus, then to the
+        top-most modal. Returns True once when the widget receives Escape.
+        The claim expires when the widget loses focus or is not submitted.
+        The caller decides how to dismiss its editor or other local state."""
+        if wid == 0:
+            return False
+        if self.focus_id == wid:
+            self.escape_keep_next = wid
+        if self.escape_local_id == wid:
+            self.escape_local_id = 0
+            return True
+        return False
+
+    def _cancel_route(self, modifiers: int) -> bool:
+        """Escape went down: route it to the first eligible layer."""
         if self.popup_id != 0:
             self.popup_id = 0
+            self.ev_repaint = True
+            return True
+        if modifiers == 0 and self.escape_keep_id != 0 and self.focus_id == self.escape_keep_id:
+            self.escape_local_id = self.escape_keep_id
             self.ev_repaint = True
             return True
         if len(self.modals) > 0:
@@ -4249,8 +4277,9 @@ class Ui:
         widgets and a widget below that had the focus loses it. Popups
         (combo lists, menus) opened from the modal lie above it. Modals
         stack: one opened while another is open goes on top. Escape closes
-        the top-most one (after an open popup); so does `close_modal`, or
-        not submitting it for a frame. Its name scopes the ids inside it,
+        the top-most one after popup and local widget handling. Calling
+        `close_modal` or skipping submission for a frame closes it too.
+        Its name scopes the ids inside it,
         and is itself global (not scoped by `push_id_*`, a window or
         another modal), so `open_modal` may be called from anywhere.
 

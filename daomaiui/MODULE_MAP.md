@@ -647,6 +647,7 @@ The core sample and fixture are headless on Windows x64 and Linux x64. The Win32
 - `daomaiui/core/context.tg` — `small_button(self, label: str)`
 - `daomaiui/core/context.tg` — `spacing(self)`
 - `daomaiui/core/context.tg` — `take_cancel(self)`
+- `daomaiui/core/context.tg` — `take_local_escape(self, wid: int)`
 - `daomaiui/core/context.tg` — `take_wheel_x(self)`
 - `daomaiui/core/context.tg` — `take_wheel_y(self)`
 - `daomaiui/core/context.tg` — `take_width(self, default_px: int)`

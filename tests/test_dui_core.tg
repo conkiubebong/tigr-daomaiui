@@ -5,6 +5,7 @@
 
 from daomaiui.core.types import UiInput, DUI_CMD_CLIP, DUI_CMD_RECT, DUI_CMD_LINE, DUI_CMD_TEXT, DUI_BTN_PRIMARY, DUI_KEY_TAB, DUI_KEY_ENTER, DUI_MOD_SHIFT, DUI_CURSOR_ARROW, DUI_CURSOR_HAND, DUI_REPAINT_NEVER
 from daomaiui.core.context import Ui
+from daomaiui.core.types import DUI_KEY_ESCAPE
 from daomaiui.text.labels import dui_label_text, dui_label_id_part, dui_hash_str, dui_font_size_px
 
 
@@ -518,6 +519,78 @@ def test_clip():
     check_b("clip removed: hovered again", app.save2_hovered, True)
 
 
+def escape_frame(ui: Ui, inp: UiInput, editor: bool, focus_editor: bool = False,
+                 open_modal: bool = False, open_popup: bool = False) -> bool:
+    ui.begin_frame(inp)
+    if open_modal:
+        ui.open_modal("Edit")
+    handled: bool = False
+    if ui.begin_modal("Edit", 240):
+        if editor:
+            if focus_editor:
+                ui.request_focus(ui.make_id("Name"))
+            ui.text_edit("Name", "")
+            widget: int = ui.last.id
+            handled = ui.take_local_escape(widget)
+            assert not ui.take_local_escape(widget), "local Escape is consumed exactly once"
+        ui.button("Other")
+        ui.end_modal()
+    if open_popup:
+        ui.open_popup_at("Options", 5, 5)
+    if ui.begin_popup("Options"):
+        ui.menu_item("Option")
+        ui.end_popup()
+    assert not handled or not ui.take_cancel(), "application cannot consume local Escape again"
+    ui.end_frame()
+    inp.frame_done()
+    return handled
+
+
+def test_local_escape():
+    print("-- focus-local Escape")
+    ui: Ui = Ui()
+    inp: UiInput = UiInput()
+    inp.screen_w = 400
+    inp.screen_h = 300
+    escape_frame(ui, inp, True, open_modal=True)
+    escape_frame(ui, inp, True, focus_editor=True, open_popup=True)
+    inp.key(DUI_KEY_ESCAPE, True)
+    check_b("popup consumes first Escape", escape_frame(ui, inp, True), False)
+    check_b("Escape closes popup", ui.popup_is_open("Options"), False)
+    check_b("popup Escape leaves modal open", ui.modal_is_open("Edit"), True)
+    inp.key(DUI_KEY_ESCAPE, False)
+    inp.key(DUI_KEY_ESCAPE, True)
+    check_b("focused field consumes Escape", escape_frame(ui, inp, True), True)
+    check_b("local Escape leaves modal open", ui.modal_is_open("Edit"), True)
+    inp.key(DUI_KEY_ESCAPE, False)
+    escape_frame(ui, inp, False)
+    inp.key(DUI_KEY_ESCAPE, True)
+    check_b("modal consumes Escape after field disappears", escape_frame(ui, inp, False), False)
+    check_b("next Escape closes modal", ui.modal_is_open("Edit"), False)
+
+    inp.key(DUI_KEY_ESCAPE, False)
+    escape_frame(ui, inp, True, open_modal=True)
+    escape_frame(ui, inp, True, focus_editor=True)
+    inp.key(DUI_KEY_TAB, True)
+    inp.key(DUI_KEY_ESCAPE, True)
+    check_b("field lost focus before Escape in the same input batch", escape_frame(ui, inp, True), False)
+    check_b("focus moved to a widget without a claim", ui.modal_is_open("Edit"), False)
+    inp.key(DUI_KEY_TAB, False)
+    inp.key(DUI_KEY_ESCAPE, False)
+    escape_frame(ui, inp, True, open_modal=True)
+    escape_frame(ui, inp, True, focus_editor=True, open_popup=True)
+    inp.key(DUI_KEY_ESCAPE, True)
+    escape_frame(ui, inp, True)
+    inp.key(DUI_KEY_ESCAPE, False)
+    inp.key(DUI_KEY_ESCAPE, True)
+    check_b("first press is still local", escape_frame(ui, inp, True), True)
+    inp.key(DUI_KEY_ESCAPE, False)
+    inp.key(DUI_KEY_TAB, True)
+    inp.key(DUI_KEY_ESCAPE, True)
+    check_b("focus changes before the next Escape", escape_frame(ui, inp, True), False)
+    check_b("next Escape still closes the modal after focus moves", ui.modal_is_open("Edit"), False)
+
+
 test_identity()
 test_first_frame_and_layout()
 test_pointer()
@@ -527,4 +600,5 @@ test_retained_state()
 test_id_clash()
 test_scale()
 test_clip()
+test_local_escape()
 print("ALL CHECKS PASSED")

@@ -52,6 +52,7 @@ class UiStyle:
     # unlike `font_pt`), `_fx` are 24.8 fixed point, `_ms` milliseconds.
     kit_look: bool
     font_px: int             # > 0: body text size in points-as-pixels (overrides font_pt for TrueType)
+    text_coverage_boost: bool  # strengthen antialiased text edges on dark surfaces
     font_bold_id: int        # semibold face (0 = same as font_id)
     font_mono_id: int
     font_icon_id: int
@@ -154,6 +155,7 @@ class UiStyle:
     def __init__(self):
         self.kit_look = False
         self.font_px = 0
+        self.text_coverage_boost = False
         self.font_bold_id = 0
         self.font_mono_id = 0
         self.font_icon_id = 0

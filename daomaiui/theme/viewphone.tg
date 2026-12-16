@@ -546,6 +546,7 @@ def dui_viewphone_style(p: ViewphonePalette) -> UiStyle:
     s = UiStyle()
     s.kit_look = True
     s.font_px = p.font_body_px
+    s.text_coverage_boost = p.dark
     s.margin_pt = 16
     s.spacing_pt = p.spacing_px
     s.pad_x_pt = p.pad_x_px

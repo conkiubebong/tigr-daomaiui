@@ -190,8 +190,9 @@ DUI_CMD_RECT = 2     # x,y,w,h; color; p1=corner radius; p2=stroke width
                      #   (p2 == 0: filled; p2 > 0: outline drawn inside the rect)
 DUI_CMD_LINE = 3     # x,y = start; w,h = END POINT x1,y1 (not a size); color;
                      #   p1=thickness
+DUI_TEXT_BOOST_COVERAGE = 1 << 38  # above the fractional size bits in a font handle
 DUI_CMD_TEXT = 4     # x,y = top-left of the run; w,h = its measured size;
-                     #   color; p1=index into UiDrawList.strs; p2=font handle
+                     #   color; p1=index into UiDrawList.strs; p2=font handle plus coverage flag
                      #   (see dui_text: for the built-in font, the pixel scale)
 DUI_CMD_IMAGE = 5    # [ONO-0407] x,y,w,h = destination box in 24.8; color = tint
                      #   (0xFFFFFFFF none; its alpha is the opacity); p1 = ext block
@@ -227,8 +228,10 @@ class UiDrawList:
     cmds: list[int]
     strs: list[str]
     ext: list[int]
+    text_coverage_boost: bool
 
     def __init__(self):
+        self.text_coverage_boost = False
         self.cmds = []
         self.strs = []
         self.ext = []
@@ -418,6 +421,8 @@ class UiDrawList:
 
     def text(self, x: int, y: int, w: int, h: int, color: int, s: str, font: int):
         self.strs.append(s)
+        if self.text_coverage_boost and font >= 65536:
+            font = font | DUI_TEXT_BOOST_COVERAGE
         self.push(DUI_CMD_TEXT, x, y, w, h, color, len(self.strs) - 1, font)
 
     def image(self, x: int, y: int, w: int, h: int, tint: int, image: int):

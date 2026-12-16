@@ -48,6 +48,10 @@ Pass the resulting `font` and `x` to `Ui.paint_text` during a frame.
 Whole-pixel sizes use the existing font handles. Family measurement keeps
 its whole-pixel fallback behavior.
 
+Set `UiStyle.text_coverage_boost` to increase the opacity of partially covered
+TrueType glyph pixels on dark surfaces. The ViewPhone dark theme enables it.
+The renderer uses the same font metrics and glyph cache for both settings.
+
 ## Icons
 
 After `dui_icon_font_load`, draw an icon by its Lucide name with

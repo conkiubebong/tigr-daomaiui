@@ -784,6 +784,7 @@ class Ui:
 
         # Reset per-frame output and stacks; paint the background.
         self.draw.clear()
+        self.draw.text_coverage_boost = self.style.text_coverage_boost
         self.out.reset()
         if self.ev_repaint:
             self.out.request_repaint(0)

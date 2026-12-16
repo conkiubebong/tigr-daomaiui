@@ -19,7 +19,7 @@
 # rectangles, dui_damage.tg), with the same pixels a full render gives
 # there. See DESIGN.md 6. Importing this module runs nothing of its own.
 
-from daomaiui.core.types import UiDrawList, DUI_CMD_STRIDE, DUI_CMD_CLIP, DUI_CMD_RECT, DUI_CMD_LINE, DUI_CMD_TEXT, DUI_CMD_IMAGE, DUI_CMD_RRECT, DUI_CMD_RRECT_STROKE, DUI_CMD_SHADOW, DUI_CMD_ELLIPSE, DUI_CMD_ARC, DUI_CMD_SWEEP, DUI_CMD_PATH
+from daomaiui.core.types import UiDrawList, DUI_CMD_STRIDE, DUI_CMD_CLIP, DUI_CMD_RECT, DUI_CMD_LINE, DUI_CMD_TEXT, DUI_TEXT_BOOST_COVERAGE, DUI_CMD_IMAGE, DUI_CMD_RRECT, DUI_CMD_RRECT_STROKE, DUI_CMD_SHADOW, DUI_CMD_ELLIPSE, DUI_CMD_ARC, DUI_CMD_SWEEP, DUI_CMD_PATH
 from daomaiui.text.font_size import dui_font_resize_64, dui_font_size_64
 from daomaiui.text.labels import dui_builtin_scale, DUI_BUILTIN_CELL_W, DUI_BUILTIN_GLYPH_W, DUI_BUILTIN_GLYPH_H
 from daomaiui.text.font_bitmap import dui_font5x7_columns, DUI_FONT5X7_FIRST, DUI_FONT5X7_LAST
@@ -470,7 +470,7 @@ class UiFramebuffer:
         if dui_img_map_setup(self.imap, images, s, x, y, w, h, sx, sy, sw, sh, tint, mode):
             dui_img_draw(self.paint, self.pix, images.pool, self.imap, x, y, w, h, tl, tr, br, bl)
 
-    def text(self, x: int, y: int, s: str, color: int, font: int):
+    def text(self, x: int, y: int, s: str, color: int, font: int, boost_coverage: bool = False):
         """Draw a single-line run whose box has its top-left at (x, y).
 
         Font id 0 (handle < 65536): the built-in font at pixel scale k; code
@@ -479,7 +479,7 @@ class UiFramebuffer:
         with the baseline `ascent` below y. A handle whose font is not
         registered draws nothing and is counted in `skipped`."""
         if font >= 65536:
-            adv = dui_fonts_draw_text(self.pix, self.w, self.h, self.cx0, self.cy0, self.cx1, self.cy1, x, y, s, font, color)
+            adv = dui_fonts_draw_text(self.pix, self.w, self.h, self.cx0, self.cy0, self.cx1, self.cy1, x, y, s, font, color, boost_coverage)
             if adv < 0:
                 self.skipped += 1
             return
@@ -713,7 +713,7 @@ class UiFramebuffer:
                 i += 1
             yy += 1
 
-    def xf_text(self, x: int, y: int, s: str, color: int, font: int):
+    def xf_text(self, x: int, y: int, s: str, color: int, font: int, boost_coverage: bool = False):
         """A TEXT command under a transform that is not a whole-pixel
         translation. Built-in font: every lit run of a glyph column is a
         transformed rectangle (exact edges). TrueType: the run is rendered at
@@ -770,7 +770,7 @@ class UiFramebuffer:
         mw = adv + 2 * m
         mh = dui_fonts_text_height(sfont) + 2 * m
         self._xt_clear(mw * mh)
-        dui_fonts_draw_text(self.xt, mw, mh, 0, 0, mw, mh, m, m, s, sfont, 0xFFFFFFFF)
+        dui_fonts_draw_text(self.xt, mw, mh, 0, 0, mw, mh, m, m, s, sfont, 0xFFFFFFFF, boost_coverage)
         pad16 = (m * 65536 * 65536) // ks
         self._xf_blit(x * 65536 - pad16, y * 65536 - pad16, ks, mw, mh, color)
 
@@ -908,10 +908,12 @@ class UiFramebuffer:
                 c = t * 128 - o * 256
                 dui_paint_line(self.paint, self.pix, x * 256 + c, y * 256 + c, w * 256 + c, h * 256 + c, t * 256, DUI_CAP_ROUND, color)
         elif kind == DUI_CMD_TEXT:
+            font = p2 & (DUI_TEXT_BOOST_COVERAGE - 1)
+            boost_coverage = (p2 & DUI_TEXT_BOOST_COVERAGE) != 0
             if self.xf_int:
-                self.text(x + self.xf_dx, y + self.xf_dy, draw.strs[p1], color, p2)
+                self.text(x + self.xf_dx, y + self.xf_dy, draw.strs[p1], color, font, boost_coverage)
             else:
-                self.xf_text(x, y, draw.strs[p1], color, p2)
+                self.xf_text(x, y, draw.strs[p1], color, font, boost_coverage)
         elif kind == DUI_CMD_SHADOW:
             self.xf_shadow(draw, x, y, w, h, color, p1, p2)
         elif kind >= DUI_CMD_RRECT and kind <= DUI_CMD_PATH:
@@ -1177,7 +1179,9 @@ def _dui_render_cmds(fb: UiFramebuffer, draw: UiDrawList, images: UiImages, with
         elif kind == DUI_CMD_LINE:
             fb.aa_line(x, y, w, h, color, p1)
         elif kind == DUI_CMD_TEXT:
-            fb.text(x, y, draw.strs[p1], color, p2)
+            font = p2 & (DUI_TEXT_BOOST_COVERAGE - 1)
+            boost_coverage = (p2 & DUI_TEXT_BOOST_COVERAGE) != 0
+            fb.text(x, y, draw.strs[p1], color, font, boost_coverage)
         elif kind >= DUI_CMD_RRECT and kind <= DUI_CMD_PATH:
             fb.paint_cmd(draw, kind, x, y, w, h, color, p1, p2)
         elif kind == DUI_CMD_IMAGE and with_images:

@@ -1,0 +1,90 @@
+# The normal, transformed and damaged render paths use a frame's text coverage.
+from daomaiui.core.context import Ui
+from daomaiui.core.types import UiInput
+from daomaiui.render.damage import UiRepaint
+from daomaiui.render.effects import dfx_translate_begin, dfx_transform_end
+from daomaiui.render.images import UiImages
+from daomaiui.render.raster import UiFramebuffer, dui_render
+from daomaiui.text.font_registry import dui_fonts_load_bytes
+from daomaiui.text.font_size import dui_font_resize_64
+from daomaiui.text.labels import dui_font_handle
+from daomaiui.theme.viewphone import dui_viewphone_dark, dui_viewphone_light
+from tests.demo.test_font import dui_ttf_test_font_bytes
+
+
+def text_frame(ui: Ui, inp: UiInput, font: int, dark: bool, transformed: bool):
+    if dark:
+        ui.style = dui_viewphone_dark()
+    else:
+        ui.style = dui_viewphone_light()
+    ui.style.col_window = 0xFF000000
+    ui.begin_frame(inp)
+    if transformed:
+        dfx_translate_begin(ui, 96, 0)
+    ui.paint_text(8, 8, "ABC", font, 0xFFFFFFFF)
+    if transformed:
+        dfx_transform_end(ui)
+    ui.end_frame()
+
+
+def check_transfer(light: UiFramebuffer, dark: UiFramebuffer, exact: bool):
+    changed = 0
+    for i in range(len(light.pix)):
+        a = light.pix[i] & 255
+        b = dark.pix[i] & 255
+        assert b >= a, "boosted coverage cannot reduce an edge"
+        if exact:
+            assert b == (a * (510 - a) + 127) // 255
+        if b > a:
+            changed += 1
+    assert changed > 0, "the fixture has partially covered pixels"
+
+
+def main():
+    uid = dui_fonts_load_bytes(dui_ttf_test_font_bytes())
+    assert uid > 0
+    font = dui_font_resize_64(dui_font_handle(uid, 13), 13 * 64 + 39)
+    ui = Ui()
+    inp = UiInput()
+    inp.screen_w = 128
+    inp.screen_h = 48
+    light = UiFramebuffer()
+    dark = UiFramebuffer()
+    light.resize(128, 48)
+    dark.resize(128, 48)
+    text_frame(ui, inp, font, False, False)
+    dui_render(light, ui.draw)
+    text_frame(ui, inp, font, True, False)
+    dui_render(dark, ui.draw)
+    check_transfer(light, dark, True)
+    assert light.skipped == 0 and dark.skipped == 0
+    direct = UiFramebuffer()
+    direct.resize(128, 48)
+    direct.fill_rect(0, 0, 128, 48, 0xFF000000)
+    direct.text(8, 8, "ABC", 0xFFFFFFFF, font)
+    for i in range(len(direct.pix)):
+        assert light.pix[i] == direct.pix[i], "the draw command preserves fractional size bits"
+
+    text_frame(ui, inp, font, False, True)
+    dui_render(light, ui.draw)
+    text_frame(ui, inp, font, True, True)
+    dui_render(dark, ui.draw)
+    check_transfer(light, dark, False)
+    assert light.xf_masks == 1 and dark.xf_masks == 1
+
+    images = UiImages()
+    fb = UiFramebuffer()
+    damage = UiRepaint()
+    text_frame(ui, inp, font, False, False)
+    assert damage.prepare(ui.draw, images, 128, 48)
+    damage.render(fb, ui.draw, images, 128, 48)
+    text_frame(ui, inp, font, True, False)
+    assert damage.prepare(ui.draw, images, 128, 48), "the coverage change damages unchanged text"
+    damage.render(fb, ui.draw, images, 128, 48)
+    dui_render(dark, ui.draw)
+    for i in range(len(fb.pix)):
+        assert fb.pix[i] == dark.pix[i], "damaged render uses the new coverage"
+    print("ViewPhone font coverage passed in both render modes and damage tracking")
+
+
+main()

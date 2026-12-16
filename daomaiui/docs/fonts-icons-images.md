@@ -48,6 +48,13 @@ Pass the resulting `font` and `x` to `Ui.paint_text` during a frame.
 Whole-pixel sizes use the existing font handles. Family measurement keeps
 its whole-pixel fallback behavior.
 
+For custom line layout, `dui_fonts_typographic_metrics(font)` returns the
+single face's units per em, ascent, positive descent, and signed line gap.
+Scale these design units at the chosen layout precision. Bitmap, family, and
+unregistered handles return an empty list. `Ui.paint_text` still takes the
+top of its line box in pixels. To paint at an explicit baseline, subtract
+`dui_fonts_ascent(font)` from that baseline.
+
 Set `UiStyle.text_coverage_boost` to increase the opacity of partially covered
 TrueType glyph pixels on dark surfaces. The ViewPhone dark theme enables it.
 The renderer uses the same font metrics and glyph cache for both settings.

@@ -308,9 +308,17 @@ def _metric_on(fc: DuiFace, which: int, size_64: int) -> int:
         return _dui_face_ascent_64(fc, size_64)
     if which == 1:
         return _dui_face_descent_64(fc, size_64)
+    if which == 2:
+        return _dui_face_line_height_64(fc, size_64)
     if which == 3:
         return _dui_face_center_offset_64(fc, size_64)
-    return _dui_face_line_height_64(fc, size_64)
+    if which == 4:
+        return fc.font.units_per_em
+    if which == 5:
+        return fc.font.typo_ascent
+    if which == 6:
+        return fc.font.typo_descent
+    return fc.font.typo_gap
 
 
 def _dui_face_metric(fid: int, which: int, size_64: int) -> int:
@@ -800,6 +808,19 @@ def dui_fonts_center_offset_fx(font: int) -> int:
     if fid < 1 or fid > _DUI_FONTS.count:
         return 0
     return _dui_face_metric(fid, 3, _dui_font_clamp_64(dui_font_size_64(font)))
+
+
+def dui_fonts_typographic_metrics(font: int) -> list[int]:
+    """Return units per em, ascent, positive descent, and signed line gap.
+
+    These are the face's unscaled design metrics. Bitmap, family, and
+    unregistered handles return an empty list.
+    """
+    fid = _dui_font_id(font)
+    if fid < 1 or fid > _DUI_FONTS.count:
+        return []
+    return [_dui_face_metric(fid, 4, 0), _dui_face_metric(fid, 5, 0),
+            _dui_face_metric(fid, 6, 0), _dui_face_metric(fid, 7, 0)]
 
 
 def dui_fonts_text_height(font: int) -> int:

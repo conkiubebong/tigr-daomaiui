@@ -4,7 +4,7 @@ from daomaiui.core.types import UiDrawList, UiInput
 from daomaiui.render.effects import dfx_translate_begin, dfx_transform_end
 from daomaiui.render.raster import UiFramebuffer, dui_render
 from daomaiui.text.font_registry import dui_font_family, dui_font_family_add, dui_font_family_handle, dui_font_is_family, dui_fonts_load_bytes, dui_fonts_text_advance, dui_fonts_text_fit, dui_fonts_text_index_at
-from daomaiui import dui_font_resize_64, dui_font_size_64, dui_fonts_text_advance_64
+from daomaiui import dui_font_resize_64, dui_font_size_64, dui_fonts_text_advance_64, dui_fonts_typographic_metrics
 from daomaiui.text.labels import dui_font_handle, dui_font_id
 from tests.demo.test_font import dui_ttf_test_font_bytes
 
@@ -48,6 +48,10 @@ def main():
     assert dui_font_size_64(half) == 10 * 64 + 32
     assert dui_font_size_64(dui_font_resize_64(half, 0)) == 64
     assert dui_font_size_64(dui_font_resize_64(half, 1025 * 64)) == 1024 * 64
+    assert dui_fonts_typographic_metrics(small) == [1024, 800, 200, 100]
+    assert dui_fonts_typographic_metrics(half) == dui_fonts_typographic_metrics(small)
+    assert len(dui_fonts_typographic_metrics(1)) == 0, "bitmap handles have no design metrics"
+    assert len(dui_fonts_typographic_metrics(dui_font_handle(999, 10))) == 0
 
     advance = dui_fonts_text_advance(_TEXT, half)
     advance_64 = dui_fonts_text_advance_64(_TEXT, half)
@@ -73,6 +77,7 @@ def main():
     assert dui_font_family_add(fam, fid)
     family_font = dui_font_resize_64(dui_font_family_handle(fam, 10), 10 * 64 + 32)
     assert dui_font_is_family(family_font)
+    assert len(dui_fonts_typographic_metrics(family_font)) == 0, "members of a family may have different metrics"
     fb_repeat = UiFramebuffer()
     render(fb_repeat, family_font)
     assert not different(fb_half, fb_repeat), "one-face family reuses the same glyph coverage"

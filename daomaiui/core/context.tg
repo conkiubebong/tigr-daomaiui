@@ -4257,7 +4257,7 @@ class Ui:
         mid = self._modal_id(name)
         return self._modal_index(mid) >= 0
 
-    def begin_modal(self, name: str, w_pt: int, resizable: bool = False) -> bool:
+    def begin_modal(self, name: str, w_pt: int, resizable: bool = False, pad_bottom_pt: int = -1) -> bool:
         """Submit the modal `name` if it is open. Returns True while it is;
         then submit its content and call `end_modal` (only then):
 
@@ -4283,6 +4283,10 @@ class Ui:
         Its name scopes the ids inside it,
         and is itself global (not scoped by `push_id_*`, a window or
         another modal), so `open_modal` may be called from anywhere.
+
+        `pad_bottom_pt` is the inset from the bottom edge in points,
+        including any border. The default `-1` uses `style.margin_pt`,
+        which also sets the top and side insets.
 
         Pass `resizable=True` to show a bottom-right grip that remembers
         the chosen width under `name` across reopens. Content reflows
@@ -4326,7 +4330,10 @@ class Ui:
             w = w0
             if w > max_w:
                 w = max_w
-        h = self.mem_get(mid, DUI_MEM_CONTENT_H, 0) + 2 * pad
+        bottom = pad
+        if pad_bottom_pt >= 0:
+            bottom = self.px(pad_bottom_pt)
+        h = self.mem_get(mid, DUI_MEM_CONTENT_H, 0) + pad + bottom
         x = (self.screen_w - w) // 2
         y = (self.screen_h - h) // 2
         if y < 0:

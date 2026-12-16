@@ -48,16 +48,18 @@ def _dk_modal_sheet(ui: Ui, mwid: int, name: str, title: str, cls: str, x: int, 
 # --- end ONO-0451 ---
 
 
-def dk_begin_modal(ui: Ui, name: str, title: str, w_pt: int, cls: str = "", resizable: bool = False) -> bool:
+def dk_begin_modal(ui: Ui, name: str, title: str, w_pt: int, cls: str = "", resizable: bool = False,
+                   pad_bottom_pt: int = -1) -> bool:
     """Dialog chrome over `ui.begin_modal`: three-layer shadow, 2 px border,
     radius 8, a 50 px header with the style's header gradient and rounded
     top corners, the title in white semibold and a close button (it closes
     the dialog). Returns True while the modal is open; then submit the body,
     optionally `dk_footer_begin` .. `dk_footer_end`, and `dk_end_modal`.
     Pass `resizable=True` to enable the width grip.
+    `pad_bottom_pt` sets the bottom inset as in `ui.begin_modal`.
     [ONO-0451] Sheet type `modal` (a box over the dialog's panel), parts
     `modal::header` and `modal::close`."""
-    if not ui.begin_modal(name, w_pt, resizable):
+    if not ui.begin_modal(name, w_pt, resizable, pad_bottom_pt):
         return False
     x = ui.cont_x
     y = ui.cont_y

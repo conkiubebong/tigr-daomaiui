@@ -52,7 +52,7 @@ Each heading is a dotted import path. Import a top-level function with `from <pa
 
 ## `daomaiui.kit.modal`
 
-- `dk_begin_modal(ui: Ui, name: str, title: str, w_pt: int, cls: str = "", resizable: bool = False) -> bool` — Dialog chrome over `ui.begin_modal`: three-layer shadow, 2 px border, radius 8, a 50 px header with the style's header gradient and rounded top corners, the title in white semibold and a close button (it closes the dialog). Returns True while the modal is open; then submit the body, optionally `dk_footer_begin` .. `dk_footer_end`, and `dk_end_modal`. `resizable=True` adds the modal width grip. [ONO-0451] Sheet type `modal` (a box over the dialog's panel), parts `modal::header` and `modal::close`.
+- `dk_begin_modal(ui: Ui, name: str, title: str, w_pt: int, cls: str = "", resizable: bool = False, pad_bottom_pt: int = -1) -> bool` — Dialog chrome over `ui.begin_modal`: three-layer shadow, 2 px border, radius 8, a 50 px header with the style's header gradient and rounded top corners, the title in white semibold and a close button (it closes the dialog). Returns True while the modal is open; then submit the body, optionally `dk_footer_begin` .. `dk_footer_end`, and `dk_end_modal`. `resizable=True` adds the modal width grip. `pad_bottom_pt` sets the bottom inset as in `Ui.begin_modal`. [ONO-0451] Sheet type `modal` (a box over the dialog's panel), parts `modal::header` and `modal::close`.
 - `dk_end_modal(ui: Ui)` — End the active modal scope.
 
 ## `daomaiui.kit.progress`

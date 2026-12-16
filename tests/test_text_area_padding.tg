@@ -1,0 +1,154 @@
+"""Exercise both text insets and the focus halo through the text area."""
+
+from daomaiui import Ui, UiInput
+from daomaiui.core.types import DUI_BTN_PRIMARY, DUI_CMD_CLIP, DUI_CMD_RRECT_STROKE, DUI_CMD_TEXT, DUI_KEY_END, DUI_KEY_ESCAPE
+from daomaiui.inputs.text_area import DinAreaOpts, DinTextDoc, din_text_area
+from daomaiui.render.paint import DUI_STROKE_OUTSIDE
+from daomaiui.render.raster import UiFramebuffer, dui_render
+from daomaiui.text.labels import dui_text_advance, dui_text_height, dui_text_line_height
+from daomaiui.theme.style_sheet import dss_clear, dss_load
+from daomaiui.theme.viewphone import dui_viewphone_light
+
+
+def frame(ui: Ui, inp: UiInput, doc: DinTextDoc, opts: DinAreaOpts, cls: str = "") -> None:
+    inp.time_ms += 16
+    ui.begin_frame(inp)
+    ui.begin_at(30, 40, ui.px(165))
+    din_text_area(ui, "##text", doc, opts, cls)
+    ui.end_at()
+    ui.end_frame()
+    inp.frame_done()
+
+
+def text_pos(ui: Ui, value: str) -> list[int]:
+    for i in range(ui.draw.count()):
+        if ui.draw.kind(i) == DUI_CMD_TEXT and ui.draw.text_of(i) == value:
+            return [ui.draw.x(i), ui.draw.y(i)]
+    assert False, "missing text run " + value
+    return []
+
+
+def has_clip(ui: Ui, x: int, y: int, w: int, h: int) -> bool:
+    for i in range(ui.draw.count()):
+        if ui.draw.kind(i) == DUI_CMD_CLIP and ui.draw.x(i) == x and ui.draw.y(i) == y:
+            if ui.draw.w(i) == w and ui.draw.h(i) == h:
+                return True
+    return False
+
+
+def has_halo(ui: Ui, color: int, width: int) -> bool:
+    for i in range(ui.draw.count()):
+        if ui.draw.kind(i) == DUI_CMD_RRECT_STROKE and ui.draw.color(i) == color:
+            offset = ui.draw.p1(i)
+            if ui.draw.ext[offset + 4] == width * 256 and ui.draw.ext[offset + 5] == DUI_STROKE_OUTSIDE:
+                return True
+    return False
+
+
+def check_insets(dpi: int) -> None:
+    ui = Ui()
+    ui.style = dui_viewphone_light()
+    inp = UiInput()
+    inp.screen_w = 400
+    inp.screen_h = 360
+    inp.scale_permille = dpi
+    doc = DinTextDoc()
+    opts = DinAreaOpts()
+    opts.wrap = False
+    opts.height_pt = 165
+    opts.placeholder = "Draft"
+    frame(ui, inp, doc, opts)
+    rect_w = ui.last.w
+    rect_h = ui.last.h
+    bar = ui.px(max(6, ui.style.scrollbar_pt))
+    base = text_pos(ui, "Draft")
+    plain_rows = opts.view_rows
+    assert base[0] == 30 + ui.px(4)
+    assert has_clip(ui, 31, 41, rect_w - bar - 2, rect_h - 2)
+    assert not has_halo(ui, ui.style.col_focus_halo, ui.px(3))
+
+    opts.pad_x_pt = 12
+    frame(ui, inp, doc, opts)
+    hd = text_pos(ui, "Draft")
+    assert hd[0] == 30 + ui.px(12) and hd[1] == base[1]
+    assert opts.view_rows == plain_rows
+    opts.pad_y_pt = 8
+    frame(ui, inp, doc, opts)
+    vd = text_pos(ui, "Draft")
+    font_h = dui_text_height(ui.font)
+    line_h = max(dui_text_line_height(ui.font), font_h + ui.px(2))
+    assert vd[0] == hd[0] and vd[1] == 40 + ui.px(8) + (line_h - font_h) // 2
+    assert opts.view_rows == max(1, (rect_h - 2 * ui.px(8)) // line_h)
+    assert has_clip(ui, 30 + ui.px(12), 40 + ui.px(8), rect_w - bar - 2 * ui.px(12), rect_h - 2 * ui.px(8))
+    assert ui.last.w == rect_w and ui.last.h == rect_h
+
+    doc.set_text("Tiếng Việt")
+    frame(ui, inp, doc, opts)
+    assert text_pos(ui, "Tiếng Việt") == vd
+    boundary = vd[0] + dui_text_advance("Tiếng", ui.font)
+    inp.pointer_move(boundary, vd[1] + 1)
+    inp.pointer_button(DUI_BTN_PRIMARY, True)
+    frame(ui, inp, doc, opts)
+    inp.pointer_button(DUI_BTN_PRIMARY, False)
+    frame(ui, inp, doc, opts)
+    assert opts.focused and doc.cc == len("Tiếng")
+    assert ui.out.ime_x == boundary and ui.out.ime_y == 40 + ui.px(8)
+    assert has_halo(ui, ui.style.col_focus_halo, ui.px(3))
+
+    fb = UiFramebuffer()
+    fb.resize(inp.screen_w, inp.screen_h)
+    dui_render(fb, ui.draw)
+    sample_x = 30 + rect_w // 2
+    top = 40 - ui.px(3)
+    assert fb.pix[top * fb.w + sample_x] != fb.pix[(top - 1) * fb.w + sample_x]
+    assert fb.pix[top * fb.w + sample_x] == fb.pix[39 * fb.w + sample_x]
+    inp.text(" ệ")
+    frame(ui, inp, doc, opts)
+    assert opts.changed and doc.text() == "Tiếng ệ Việt"
+
+    doc.set_text("ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz")
+    inp.key(DUI_KEY_END, True)
+    frame(ui, inp, doc, opts)
+    inp.key(DUI_KEY_END, False)
+    assert doc.scroll_x > 0
+    assert ui.out.ime_x <= 30 + rect_w - bar - ui.px(12)
+
+    inp.key(DUI_KEY_ESCAPE, True)
+    frame(ui, inp, doc, opts)
+    inp.key(DUI_KEY_ESCAPE, False)
+    frame(ui, inp, doc, opts)
+    assert not opts.focused and not has_halo(ui, ui.style.col_focus_halo, ui.px(3))
+    print("PASS text area insets, viewport, caret, input and 3pt ViewPhone focus halo at " + str(dpi) + " permille")
+
+
+def check_stylesheet() -> None:
+    dss_clear()
+    rule = "text-area.test { padding-left: 10px; border: 1px solid #dddddd; background: #ffffff; color: #222222; }"
+    rule += "text-area.test:focus { outline: 4px solid #ff5500; }"
+    assert dss_load(rule) == 0
+    ui = Ui()
+    inp = UiInput()
+    inp.screen_w = 400
+    inp.screen_h = 360
+    doc = DinTextDoc()
+    opts = DinAreaOpts()
+    doc.set_text("CSS")
+    frame(ui, inp, doc, opts, "test")
+    base = text_pos(ui, "CSS")
+    assert base[0] == 30 + 11
+    opts.pad_y_pt = 6
+    frame(ui, inp, doc, opts, "test")
+    assert text_pos(ui, "CSS") == [base[0], base[1] - 5]
+    inp.pointer_move(43, 48)
+    inp.pointer_button(DUI_BTN_PRIMARY, True)
+    frame(ui, inp, doc, opts, "test")
+    inp.pointer_button(DUI_BTN_PRIMARY, False)
+    frame(ui, inp, doc, opts, "test")
+    assert opts.focused and has_halo(ui, 0xFFFF5500, 4)
+    dss_clear()
+    print("PASS default stylesheet insets, one-axis override and custom focus outline")
+
+
+for dpi in [1000, 1250, 1500]:
+    check_insets(dpi)
+check_stylesheet()

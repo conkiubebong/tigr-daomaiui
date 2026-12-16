@@ -1,0 +1,68 @@
+"""Check the optional bottom inset through both modal entry points."""
+
+from daomaiui import Ui, UiInput
+from daomaiui.kit.modal import dk_begin_modal, dk_end_modal
+from daomaiui.theme.viewphone import dui_viewphone_light
+
+
+def measure(ui: Ui, inp: UiInput, kit: bool, bottom: int, content_pt: int) -> list[int]:
+    inp.time_ms += 16
+    ui.begin_frame(inp)
+    opened = False
+    if kit:
+        if bottom < 0:
+            opened = dk_begin_modal(ui, "fixture", "Fixture", 300, "", True)
+        else:
+            opened = dk_begin_modal(ui, "fixture", "Fixture", 300, "", True, bottom)
+    elif bottom < 0:
+        opened = ui.begin_modal("fixture", 300, True)
+    else:
+        opened = ui.begin_modal("fixture", 300, True, bottom)
+    assert opened
+    x = ui.cont_x
+    y = ui.cont_y
+    ui.allocate(ui.available_width(), ui.px(content_pt))
+    content = [ui.ax - x, ui.ay - y, ui.aw, ui.ah]
+    if kit:
+        dk_end_modal(ui)
+    else:
+        ui.end_modal()
+    ui.end_frame()
+    inp.frame_done()
+    assert ui.last.y == (inp.screen_h - ui.last.h) // 2
+    return [ui.last.w, ui.last.h, content[0], content[1], content[2], content[3]]
+
+
+def check(dpi: int, kit: bool) -> None:
+    ui = Ui()
+    ui.style = dui_viewphone_light()
+    ui.style.margin_pt = 22
+    inp = UiInput()
+    inp.screen_w = 840
+    inp.screen_h = 740
+    inp.scale_permille = dpi
+    ui.open_modal("fixture")
+    measure(ui, inp, kit, -1, 34)
+    legacy = measure(ui, inp, kit, -1, 34)
+    assert legacy[0] == ui.px(300)
+    assert legacy[2] == ui.px(22) and legacy[4] == ui.px(300) - 2 * ui.px(22)
+    assert legacy[1] - legacy[3] - legacy[5] == ui.px(22)
+
+    bottom = ui.style.modal_pad_bottom_pt + ui.style.border_modal_fx // 256
+    compact = measure(ui, inp, kit, bottom, 34)
+    assert compact[1] == legacy[1] - ui.px(22) + ui.px(bottom)
+    assert compact[2:] == legacy[2:] and compact[0] == legacy[0]
+    assert compact[1] - compact[3] - compact[5] == ui.px(bottom)
+
+    measure(ui, inp, kit, bottom, 62)
+    grown = measure(ui, inp, kit, bottom, 62)
+    assert grown[1] == compact[1] - ui.px(34) + ui.px(62)
+    flush = measure(ui, inp, kit, 0, 62)
+    assert flush[1] == grown[1] - ui.px(bottom)
+    assert measure(ui, inp, kit, -1, 62)[1] == flush[1] + ui.px(ui.style.margin_pt)
+    print("PASS modal bottom padding at " + str(dpi) + " permille, kit=" + str(kit))
+
+
+for dpi in [1000, 1250, 1500]:
+    check(dpi, False)
+    check(dpi, True)

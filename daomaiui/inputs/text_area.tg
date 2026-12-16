@@ -673,6 +673,8 @@ class DinAreaOpts:
     wrap: bool               # wrap long lines at the view width (else scroll horizontally)
     width_pt: int            # 0 = the width left in the layout
     height_pt: int
+    pad_x_pt: int            # -1 = style/default padding; nonnegative = horizontal inset
+    pad_y_pt: int            # -1 = style/default padding; nonnegative = vertical inset
     line_numbers: bool       # a gutter with line numbers
     read_only: bool
     tab_indent: bool         # Tab / Shift+Tab indent (Ctrl+Tab still moves the focus); else Tab moves the focus
@@ -686,6 +688,8 @@ class DinAreaOpts:
         self.wrap = True
         self.width_pt = 0
         self.height_pt = 160
+        self.pad_x_pt = -1
+        self.pad_y_pt = -1
         self.line_numbers = False
         self.read_only = False
         self.tab_indent = False
@@ -1061,7 +1065,8 @@ def din_text_area(ui: Ui, label: str, doc: DinTextDoc, o: DinAreaOpts, cls: str 
     moves the focus; Escape leaves. The wheel scrolls; the bar at the right
     can be dragged. `o.wrap` wraps at the view width, else the view
     scrolls horizontally; the caret is kept visible after every key and
-    click. `ui.last` is the whole area."""
+    click. Set `o.pad_x_pt` and `o.pad_y_pt` to override the style's
+    text insets independently. `ui.last` is the whole area."""
     wid = ui.make_id(label)
     # --- ONO-0452: the sheet (type `text-area`) ---
     vst = ui.mem_get(wid, _DIN_MEM_VSTATE, 0)
@@ -1093,26 +1098,36 @@ def din_text_area(ui: Ui, label: str, doc: DinTextDoc, o: DinAreaOpts, cls: str 
     doc.max_lines = o.max_lines
     doc.laid = 0
     doc.begin_batch()
-    pad = ui.px(4)
+    legacy_pad = ui.px(4)
     if sty:
-        pad = _din_spad(ui, pad)
+        legacy_pad = _din_spad(ui, legacy_pad)
+    pad_x = legacy_pad
+    pad_y = legacy_pad
+    clip_x = 1
+    clip_y = 1
+    if o.pad_x_pt >= 0:
+        pad_x = ui.px(o.pad_x_pt)
+        clip_x = max(1, pad_x)
+    if o.pad_y_pt >= 0:
+        pad_y = ui.px(o.pad_y_pt)
+        clip_y = max(1, pad_y)
     sbw = ui.px(ui.style.scrollbar_pt)
     if sbw < ui.px(6):
         sbw = ui.px(6)
     n = len(doc.lines)
     gut = 0
     if o.line_numbers:
-        gut = dui_text_width(str(n), font) + 3 * pad
+        gut = dui_text_width(str(n), font) + 3 * pad_x
     v = DinAreaView()
     v.font = font
     v.wrap = o.wrap
-    v.tx = x + gut + pad
-    v.ty = y + pad
+    v.tx = x + gut + pad_x
+    v.ty = y + pad_y
     v.line_h = lh
-    v.rows = (h - 2 * pad) // lh
+    v.rows = (h - 2 * pad_y) // lh
     if v.rows < 1:
         v.rows = 1
-    v.view_w = w - gut - 2 * pad - sbw
+    v.view_w = w - gut - 2 * pad_x - sbw
     v.wrap_w = v.view_w
     o.view_rows = v.rows
     if doc.top_line >= n:
@@ -1243,7 +1258,7 @@ def din_text_area(ui: Ui, label: str, doc: DinTextDoc, o: DinAreaOpts, cls: str 
         ui.paint_rrect(x * 256, y * 256, w * 256, h * 256, r, fill)
     if gut > 0:
         ui.paint_rrect4(x * 256, y * 256, gut * 256, h * 256, r, 0, 0, r, gfill)
-    ui.push_clip(x + gut + 1, y + 1, w - sbw - gut - 2, h - 2)
+    ui.push_clip(x + gut + clip_x, y + clip_y, max(0, w - sbw - gut - 2 * clip_x), max(0, h - 2 * clip_y))
     sel = doc.has_selection()
     sl0 = doc.sel_l0()
     sc0 = doc.sel_c0()
@@ -1326,7 +1341,7 @@ def din_text_area(ui: Ui, label: str, doc: DinTextDoc, o: DinAreaOpts, cls: str 
             ncol = dim
             if ln == doc.cl and focused:
                 ncol = tcol
-            ui.paint_text(x + gut - pad - nw, num_y[k3], num, font, ncol)
+            ui.paint_text(x + gut - pad_x - nw, num_y[k3], num, font, ncol)
             k3 += 1
     # no bar when the whole document is on view
     all_fit = (not cut) and l >= n and doc.top_line == 0 and doc.top_row == 0

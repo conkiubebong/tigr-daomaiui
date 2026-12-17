@@ -10,3 +10,8 @@ from .text.font_size import dui_font_resize_64, dui_font_size_64
 from .text.font_registry import dui_fonts_text_advance_64, dui_fonts_typographic_metrics
 from .kit.icon_font import dui_icon_font_load, dui_icon_name, dui_icon_glyph
 from .kit.icons_lucide import dui_lucide_cp
+# Zero-JS server-rendered Web baseline and shared semantic view tree.
+from .web.server import WebDocument, WebStyle, WEB_MODE_SERVER, WEB_MODE_ENHANCED, web_escape_text, web_escape_attr
+from .web.assets import web_write_assets
+from .web.enhance import web_enhancement_js
+from .view import DuiViewNode, view_page, view_group, view_text, view_link, view_form, view_input, view_button, view_add, view_render_web, view_render_native

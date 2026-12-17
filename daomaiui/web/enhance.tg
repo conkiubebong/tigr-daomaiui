@@ -1,0 +1,17 @@
+# Small opt-in progressive-enhancement runtimes.
+
+
+def web_enhancement_js(names: list[str]) -> str:
+    """Return only the runtimes requested and implemented by this package."""
+    if "partial-navigation" not in names:
+        return ""
+    js = "(function(){\"use strict\";"
+    js = js + "document.documentElement.setAttribute(\"data-tigr-enhance-ready\",\"partial-navigation\");"
+    js = js + "document.addEventListener(\"click\",function(e){"
+    js = js + "var a=e.target.closest(\"a[data-tigr-partial]\");"
+    js = js + "if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;"
+    js = js + "e.preventDefault();fetch(a.href,{headers:{\"X-Tigr-Partial\":\"1\"}})"
+    js = js + ".then(function(r){return r.text()}).then(function(t){"
+    js = js + "var p=document.querySelector(a.getAttribute(\"data-tigr-partial\")||\"main\");"
+    js = js + "if(p)p.innerHTML=t;history.pushState({},\"\",a.href);})"
+    return js + ".catch(function(){location.href=a.href});});})();\n"

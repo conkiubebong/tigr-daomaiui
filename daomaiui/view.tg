@@ -1,0 +1,146 @@
+# Backend-neutral semantic view primitives.
+#
+# A view is built once as a semantic tree and can be rendered by the Web server
+# renderer or by the native immediate-mode Ui. The tree intentionally contains
+# only portable labels, links, forms, inputs and buttons.
+
+from daomaiui.core.context import Ui
+from daomaiui.widgets.link import dcl_link
+from daomaiui.web.server import WebDocument
+
+VIEW_PAGE = 1
+VIEW_GROUP = 2
+VIEW_TEXT = 3
+VIEW_LINK = 4
+VIEW_FORM = 5
+VIEW_INPUT = 6
+VIEW_BUTTON = 7
+
+
+class DuiViewNode:
+    kind: int
+    label: str
+    name: str
+    value: str
+    href: str
+    action: str
+    method: str
+    required: bool
+    submit: bool
+    children: list[DuiViewNode]
+
+    def __init__(self, kind: int, label: str = ""):
+        self.kind = kind
+        self.label = label
+        self.name = ""
+        self.value = ""
+        self.href = ""
+        self.action = ""
+        self.method = "post"
+        self.required = False
+        self.submit = True
+        self.children = []
+
+
+def view_page(title: str) -> DuiViewNode:
+    return DuiViewNode(VIEW_PAGE, title)
+
+
+def view_group() -> DuiViewNode:
+    return DuiViewNode(VIEW_GROUP)
+
+
+def view_text(text: str) -> DuiViewNode:
+    return DuiViewNode(VIEW_TEXT, text)
+
+
+def view_link(label: str, href: str) -> DuiViewNode:
+    node = DuiViewNode(VIEW_LINK, label)
+    node.href = href
+    return node
+
+
+def view_form(action: str, method: str = "post") -> DuiViewNode:
+    node = DuiViewNode(VIEW_FORM)
+    node.action = action
+    node.method = method
+    return node
+
+
+def view_input(name: str, value: str = "", required: bool = False) -> DuiViewNode:
+    node = DuiViewNode(VIEW_INPUT)
+    node.name = name
+    node.value = value
+    node.required = required
+    return node
+
+
+def view_button(label: str, submit: bool = True) -> DuiViewNode:
+    node = DuiViewNode(VIEW_BUTTON, label)
+    node.submit = submit
+    return node
+
+
+def view_copy(node: DuiViewNode) -> DuiViewNode:
+    """Return an owned copy so view_add cannot move from a borrowed argument."""
+    out = DuiViewNode(node.kind, node.label)
+    out.name = node.name
+    out.value = node.value
+    out.href = node.href
+    out.action = node.action
+    out.method = node.method
+    out.required = node.required
+    out.submit = node.submit
+    for child in node.children:
+        copied: DuiViewNode = view_copy(child)
+        out.children.append(copied)
+    return out
+
+
+def view_add(parent: DuiViewNode, child: DuiViewNode) -> None:
+    copied: DuiViewNode = view_copy(child)
+    parent.children.append(copied)
+
+
+def view_render_web(node: DuiViewNode, doc: WebDocument) -> None:
+    if node.kind == VIEW_PAGE:
+        doc.text(node.label, "h1")
+    elif node.kind == VIEW_TEXT:
+        doc.text(node.label)
+    elif node.kind == VIEW_LINK:
+        doc.link(node.label, node.href)
+    elif node.kind == VIEW_FORM:
+        doc.form_begin(node.action, node.method)
+        for child in node.children:
+            view_render_web(child, doc)
+        doc.form_end()
+        return
+    elif node.kind == VIEW_INPUT:
+        doc.input(node.name, node.value, "text", node.required)
+    elif node.kind == VIEW_BUTTON:
+        doc.button(node.label, node.submit)
+    for child in node.children:
+        view_render_web(child, doc)
+
+
+def view_render_native(node: DuiViewNode, ui: Ui) -> bool:
+    clicked = False
+    if node.kind == VIEW_PAGE or node.kind == VIEW_TEXT:
+        ui.label(node.label)
+    elif node.kind == VIEW_LINK:
+        clicked = dcl_link(ui, node.label, False)
+    elif node.kind == VIEW_INPUT:
+        node.value = ui.text_edit("##" + node.name, node.value)
+    elif node.kind == VIEW_BUTTON:
+        clicked = ui.button(node.label)
+    if node.kind == VIEW_FORM or node.kind == VIEW_GROUP:
+        ui.begin_column()
+        for child in node.children:
+            if view_render_native(child, ui):
+                clicked = True
+        ui.end_column()
+        return clicked
+    for child in node.children:
+        if view_render_native(child, ui):
+            clicked = True
+    return clicked

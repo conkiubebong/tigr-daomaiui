@@ -1,0 +1,144 @@
+# DaoMaiUI Web server renderer.
+#
+# The renderer is intentionally small and retained-mode: application/server code
+# builds semantic HTML, while the normal browser navigation and form submit path
+# provides the interaction. Enhancements are explicit and opt-in.
+
+WEB_MODE_SERVER = 0
+WEB_MODE_ENHANCED = 1
+
+
+def web_escape_text(value: str) -> str:
+    """Escape text for an HTML text node."""
+    return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def web_escape_attr(value: str) -> str:
+    """Escape text for an HTML attribute value."""
+    return web_escape_text(value).replace('"', "&quot;").replace("'", "&#39;")
+
+
+def _web_css_value(value: str) -> str:
+    """Keep CSS token values declarative; separators and markup are rejected."""
+    out = value.replace(";", "").replace("{", "").replace("}", "")
+    out = out.replace("<", "").replace(">", "").replace("\"", "").replace("'", "")
+    return out
+
+
+def _web_text_tag(tag: str) -> str:
+    """Allow only semantic text containers supplied by the renderer API."""
+    if tag == "p" or tag == "span" or tag == "label" or tag == "small":
+        return tag
+    if tag == "h1" or tag == "h2" or tag == "h3" or tag == "div":
+        return tag
+    if tag == "main" or tag == "section":
+        return tag
+    return "p"
+
+
+class WebStyle:
+    color: str
+    background: str
+    radius_px: int
+    border_px: int
+    padding_px: int
+    class_name: str
+
+    def __init__(self, class_name: str = ""):
+        self.color = ""
+        self.background = ""
+        self.radius_px = 0
+        self.border_px = 0
+        self.padding_px = 0
+        self.class_name = class_name
+
+    def css(self) -> str:
+        parts: list[str] = []
+        if self.color != "":
+            parts.append("color:" + _web_css_value(self.color))
+        if self.background != "":
+            parts.append("background:" + _web_css_value(self.background))
+        if self.radius_px > 0:
+            parts.append("border-radius:" + str(self.radius_px) + "px")
+        if self.border_px > 0:
+            parts.append("border-width:" + str(self.border_px) + "px")
+        if self.padding_px > 0:
+            parts.append("padding:" + str(self.padding_px) + "px")
+        return ";".join(parts)
+
+
+class WebDocument:
+    title: str
+    body: list[str]
+    css_rules: list[str]
+    enhancements: list[str]
+    mode: int
+
+    def __init__(self, title: str = "DaoMaiUI", mode: int = WEB_MODE_SERVER):
+        self.title = title
+        self.body = []
+        self.css_rules = []
+        self.enhancements = []
+        self.mode = mode
+
+    def style(self, selector: str, style: WebStyle) -> None:
+        """Add one CSS rule; the selector is emitted as supplied by the kit."""
+        self.css_rules.append(_web_css_value(selector) + "{" + style.css() + "}")
+
+    def text(self, value: str, tag: str = "p") -> None:
+        safe_tag = _web_text_tag(tag)
+        self.body.append("<" + safe_tag + ">" + web_escape_text(value) + "</" + safe_tag + ">")
+
+    def link(self, label: str, href: str, class_name: str = "") -> None:
+        cls = ""
+        if class_name != "":
+            cls = " class=\"" + web_escape_attr(class_name) + "\""
+        self.body.append("<a" + cls + " href=\"" + web_escape_attr(href) + "\">"
+            + web_escape_text(label) + "</a>")
+
+    def form_begin(self, action: str, method: str = "post", class_name: str = "") -> None:
+        cls = ""
+        if class_name != "":
+            cls = " class=\"" + web_escape_attr(class_name) + "\""
+        self.body.append("<form" + cls + " action=\"" + web_escape_attr(action)
+            + "\" method=\"" + web_escape_attr(method.lower()) + "\">")
+
+    def form_end(self) -> None:
+        self.body.append("</form>")
+
+    def input(self, name: str, value: str = "", input_type: str = "text", required: bool = False) -> None:
+        req = " required" if required else ""
+        self.body.append("<input name=\"" + web_escape_attr(name) + "\" type=\""
+            + web_escape_attr(input_type) + "\" value=\"" + web_escape_attr(value) + "\"" + req + ">")
+
+    def button(self, label: str, submit: bool = True, class_name: str = "") -> None:
+        kind = "submit" if submit else "button"
+        cls = ""
+        if class_name != "":
+            cls = " class=\"" + web_escape_attr(class_name) + "\""
+        self.body.append("<button" + cls + " type=\"" + kind + "\">"
+            + web_escape_text(label) + "</button>")
+
+    def enhance(self, name: str) -> None:
+        """Opt into a named runtime capability; server mode never emits scripts."""
+        if name != "" and name not in self.enhancements:
+            self.enhancements.append(name)
+
+    def render_css(self) -> str:
+        return "\n".join(self.css_rules) + ("\n" if len(self.css_rules) > 0 else "")
+
+    def render_html(self, css_href: str = "", js_href: str = "") -> str:
+        scripts = ""
+        if self.mode == WEB_MODE_ENHANCED and len(self.enhancements) > 0:
+            scripts = "<meta name=\"tigr-enhance\" content=\"" + web_escape_attr(
+                ",".join(self.enhancements)) + "\">"
+        head = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>"
+        head = head + web_escape_text(self.title) + "</title>"
+        if css_href == "":
+            head = head + "<style>" + self.render_css() + "</style>"
+        else:
+            head = head + "<link rel=\"stylesheet\" href=\"" + web_escape_attr(css_href) + "\">"
+        if js_href != "":
+            head = head + "<script defer src=\"" + web_escape_attr(js_href) + "\"></script>"
+        head = head + scripts + "</head><body>"
+        return head + "".join(self.body) + "</body></html>"

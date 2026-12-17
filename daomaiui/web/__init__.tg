@@ -1,0 +1,10 @@
+# Zero-JS server renderer primitives for DaoMaiUI Web.
+#
+# This package emits semantic HTML and CSS only. It deliberately does not import
+# the native Ui context or the WASM/browser host, so a server-rendered admin page
+# cannot accidentally pull in a JavaScript runtime.
+
+from daomaiui.web.server import WebDocument, WebStyle, WEB_MODE_SERVER, WEB_MODE_ENHANCED
+from daomaiui.web.server import web_escape_text, web_escape_attr
+from daomaiui.web.assets import web_write_assets
+from daomaiui.web.enhance import web_enhancement_js

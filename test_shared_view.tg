@@ -1,0 +1,34 @@
+from daomaiui import WebDocument
+from daomaiui.view import view_page, view_text, view_link, view_form, view_input, view_button, view_add, view_render_web, view_render_native
+from daomaiui.core.context import Ui
+from daomaiui.core.types import UiInput
+
+
+root = view_page("Users")
+text_node = view_text("Manage users")
+view_add(root, text_node)
+help_node = view_link("Help", "/help")
+view_add(root, help_node)
+form = view_form("/users", "post")
+name_node = view_input("name", "Ada & Grace", True)
+view_add(form, name_node)
+save_node = view_button("Save", True)
+view_add(form, save_node)
+view_add(root, form)
+
+doc = WebDocument("Users")
+view_render_web(root, doc)
+html = doc.render_html()
+assert html.find("<h1>Users</h1>") >= 0, "shared page did not render"
+assert html.find("href=\"/help\"") >= 0, "shared link did not render"
+assert html.find("method=\"post\"") >= 0 and html.find("type=\"submit\"") >= 0, "shared form did not render"
+assert html.find("Ada &amp; Grace") >= 0, "shared input was not escaped"
+
+ui = Ui()
+inp = UiInput()
+inp.screen_w = 640
+inp.screen_h = 480
+ui.begin_frame(inp)
+view_render_native(root, ui)
+ui.end_frame()
+print("ALL SHARED VIEW CHECKS PASSED")

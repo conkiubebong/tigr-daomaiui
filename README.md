@@ -12,6 +12,8 @@ out, handles input and draws.
 - Style sheets, effects and animation.
 - Own text engine with multi-font fallback and the Lucide icon font.
 - A software renderer (headless) and a Win32 window back end.
+- A zero-JavaScript-by-default semantic Web renderer (`WebDocument`) for
+  server HTML/CSS and shared native/Web view trees.
 - An opt-in [debug inspector](daomaiui/docs/debug-inspector.md) that lets outside tools read the screen.
 
 ## Install
@@ -30,6 +32,11 @@ optional parts do:
 | `daomaiui.render.images_png` | `tigr_image` |
 | `daomaiui.debug.server` | `tigr_net` |
 | the MCP server `daomaiui/debug/mcp/main.tg` | `tigr_net`, `tigr_json` |
+
+The Web server renderer is imported from `daomaiui.web.server` (or the public
+facade). It emits semantic HTML/CSS and keeps ordinary links/forms usable when
+scripting is disabled. Realtime browser behavior still requires an explicitly
+enabled enhancement or the WASM browser host.
 
 ## Quick start
 

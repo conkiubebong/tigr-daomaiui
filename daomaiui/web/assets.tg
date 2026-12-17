@@ -1,0 +1,24 @@
+# File-backed Web asset emission. The directory must already exist.
+
+import fs
+from daomaiui.web.server import WebDocument, web_escape_attr
+from daomaiui.web.enhance import web_enhancement_js
+
+
+def web_write_assets(doc: WebDocument, directory: str, stem: str = "index") -> None:
+    """Write `<stem>.html` and `<stem>.css` with no JavaScript asset.
+
+    The caller owns directory creation and HTTP serving. The generated HTML
+    references the sibling stylesheet and retains ordinary link/form behavior.
+    """
+    css_name = stem + ".css"
+    html_name = stem + ".html"
+    js_name = stem + ".js"
+    fs.write_text(directory + "/" + css_name, doc.render_css())
+    js = ""
+    if doc.mode != 0:
+        js = web_enhancement_js(doc.enhancements)
+    if js != "":
+        fs.write_text(directory + "/" + js_name, js)
+    js_href = js_name if js != "" else ""
+    fs.write_text(directory + "/" + html_name, doc.render_html(css_name, js_href))

@@ -1,0 +1,45 @@
+from daomaiui import WebDocument, WebStyle, WEB_MODE_SERVER, WEB_MODE_ENHANCED, web_escape_text, web_escape_attr, web_enhancement_js
+
+
+def check(name: str, ok: bool) -> None:
+    assert ok, "FAIL: " + name
+    print("PASS: " + name)
+
+
+check("text escaping", web_escape_text("<&>") == "&lt;&amp;&gt;")
+check("attribute escaping", web_escape_attr("a\"b'c") == "a&quot;b&#39;c")
+
+doc = WebDocument("Users")
+style = WebStyle(".primary")
+style.color = "#fff"
+style.background = "#4f6bff"
+style.radius_px = 8
+doc.style(".primary", style)
+doc.form_begin("/users", "post")
+doc.input("name", "A&B", "text", True)
+doc.button("Save", True, "primary")
+doc.form_end()
+doc.enhance("realtime")
+
+html = doc.render_html()
+css = doc.render_css()
+check("server mode has no script", html.find("<script") < 0)
+check("server mode has no enhancement metadata", html.find("tigr-enhance") < 0)
+check("server mode has no javascript URL", html.lower().find("javascript:") < 0)
+external = doc.render_html("index.css")
+check("external CSS link", external.find("rel=\"stylesheet\"") >= 0 and external.find("index.css") >= 0)
+doc.text("safe tag", "script")
+check("text tag is constrained", doc.body[len(doc.body) - 1].find("<script>") < 0)
+check("form fallback", html.find("method=\"post\"") >= 0 and html.find("type=\"submit\"") >= 0)
+check("escaped value", html.find("A&amp;B") >= 0)
+check("style tokens", css.find("color:#fff") >= 0 and css.find("border-radius:8px") >= 0)
+check("css separator rejected", css.find(";") >= 0 and css.find("<") < 0)
+
+enhanced = WebDocument("Users", 1)
+enhanced.enhance("realtime")
+enhanced_html = enhanced.render_html()
+check("enhancement is explicit", enhanced_html.find("tigr-enhance") >= 0 and enhanced_html.find("realtime") >= 0)
+partial_js = web_enhancement_js(["partial-navigation"])
+check("partial navigation runtime is opt-in", partial_js.find("fetch") >= 0 and partial_js.find("addEventListener") >= 0)
+check("unknown capability emits no runtime", web_enhancement_js(["realtime"]) == "")
+print("ALL WEB SERVER CHECKS PASSED")

@@ -1,0 +1,10 @@
+from daomaiui.platform.linux_x11 import UiWindow
+
+window = UiWindow()
+opened = window.open("DaoMaiUI X11 gate", 320, 240)
+assert opened, "X11 open must succeed when DISPLAY is available"
+assert window.client_w() == 320
+assert window.client_h() == 240
+window.close()
+assert not window.is_open
+print("LINUX X11 OPEN RUNTIME PASSED")

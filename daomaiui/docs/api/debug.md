@@ -9,6 +9,7 @@ Needs `tigr_net`.
 
 - `UiDebugServer(port: int = 8765, token: str = "")` — Listen on 127.0.0.1. Fields: `ok` (False when the port could not be opened), `port` (the bound port), `token`.
 - `UiDebugServer.poll(ui: Ui)` — Accept and serve whatever is ready, without blocking. Call once per loop turn, after `end_frame`. Turns `ui.inspect` on.
+- `UiDebugServer.poll_frame(ui: Ui, framebuffer: UiFramebuffer)` — Same as `poll`, while retaining the last rendered framebuffer for the bounded `/screenshot` endpoint.
 - `UiDebugServer.close()` — Close the clients and the listener.
 
 ## `daomaiui.debug.snapshot`

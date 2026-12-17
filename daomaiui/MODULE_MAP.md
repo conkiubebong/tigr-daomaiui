@@ -15,7 +15,7 @@ Install with `daomai install tigr_daomaiui`. Imports: `daomaiui` and its subpack
 | Rasterize drawing commands into a framebuffer or present them in a Win32 window | `UiFramebuffer`, `dui_render`, `dui_render_region`, `UiWindow` | `daomaiui/render/raster.tg`, `daomaiui/platform/win32.tg` |
 | Load fonts into named families with a per-code-point fallback chain, and draw icon-font (Lucide) glyphs | `dui_font_family`, `dui_font_family_add`, `dui_icon_font_load`, `dui_icon_name`, `dui_lucide_cp` | `daomaiui/text/font_registry.tg`, `daomaiui/kit/icon_font.tg`, `daomaiui/kit/icons_lucide.tg` |
 | Decode a PNG (via `tigr_image`) into a kit image store | `dui_image_load_png`, `dui_image_load_png_bytes` | `daomaiui/render/images_png.tg` |
-| Let an outside tool read the screen of a running app (opt-in) | `UiDebugServer`, `dui_debug_snapshot` | `daomaiui/debug/server.tg`, `daomaiui/debug/snapshot.tg`, `daomaiui/debug/mcp/main.tg` |
+| Let an outside tool read the screen of a running app (opt-in) | `UiDebugServer`, `dui_debug_snapshot`, bounded framebuffer screenshot | `daomaiui/debug/server.tg`, `daomaiui/debug/snapshot.tg`, `daomaiui/render/raster.tg`, `daomaiui/debug/mcp/main.tg` |
 | Render server-side admin views as semantic HTML/CSS without JavaScript | `WebDocument`, `WebStyle`, `web_escape_text`, `web_escape_attr`, date/time/list/image/canvas/rich-text fallbacks, flex/grid/container queries | `daomaiui/web/server.tg`, `daomaiui/web/__init__.tg` |
 | Write a server view's HTML/CSS assets without JavaScript | `web_write_assets` | `daomaiui/web/assets.tg` |
 | Add opt-in Web interactions with HTML fallback | `partial_link`, `animated_text`, `optimistic_form_begin`, `draggable`, `drop_zone`, `realtime`, `web_enhancement_js` | `daomaiui/web/server.tg`, `daomaiui/web/enhance.tg` |
@@ -118,7 +118,7 @@ The core sample and fixture are headless on Windows x64 and Linux x64. The Win32
 - `daomaiui/core/context.tg`
 - `daomaiui/core/types.tg`
 - `daomaiui/debug/snapshot.tg` (`dui_debug_snapshot`: read-only JSON of the last frame)
-- `daomaiui/debug/server.tg` (`UiDebugServer`; opt-in, needs `tigr_net`)
+- `daomaiui/debug/server.tg` (`UiDebugServer`; opt-in, needs `tigr_net`, `/screenshot` via `poll_frame`)
 - `daomaiui/debug/mcp/main.tg` (MCP stdio server, Windows; needs `tigr_net`, `tigr_json`)
 - `daomaiui/debug/mcp/web_bridge.tg` (browser MCP stdio/WebSocket bridge; needs `tigr_net`, `tigr_json`, `tigr_sha256`, `tigr_base64`)
 - `daomaiui/debug/mcp/mcp_stdin.tg` (binary stdin for the MCP server)
@@ -1340,6 +1340,7 @@ The core sample and fixture are headless on Windows x64 and Linux x64. The Win32
 - `daomaiui/render/raster.tg` — `add_skipped(self)`
 - `daomaiui/render/raster.tg` — `dui_cmd_bounds(draw: UiDrawList, i: int, b: DuiBox)`
 - `daomaiui/render/raster.tg` — `dui_fb_to_ppm(fb: UiFramebuffer)`
+- `daomaiui/render/raster.tg` — `dui_fb_to_ppm_region(fb: UiFramebuffer, x: int, y: int, w: int, h: int, max_pixels: int = 307200)`
 - `daomaiui/render/raster.tg` — `dui_render_images(fb: UiFramebuffer, draw: UiDrawList, images: UiImages)`
 - `daomaiui/render/raster.tg` — `dui_render_region(fb: UiFramebuffer, draw: UiDrawList, images: UiImages, x: int, y: int, w: int, h: int)`
 - `daomaiui/render/raster.tg` — `dui_render(fb: UiFramebuffer, draw: UiDrawList)`

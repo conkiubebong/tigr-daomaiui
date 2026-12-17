@@ -3,12 +3,13 @@
 from tigr_net import dial
 from daomaiui import Ui, UiInput, dcl_push_button
 from daomaiui.debug.server import UiDebugServer
+from daomaiui.render.raster import UiFramebuffer, dui_render
 
 
-def _get(server: UiDebugServer, ui: Ui, host: str, auth: str) -> str:
+def _get(server: UiDebugServer, ui: Ui, framebuffer: UiFramebuffer, path: str, host: str, auth: str) -> str:
     conn = dial("127.0.0.1:" + str(server.port), 2000)
     assert conn.err == 0
-    conn.write_text("GET /snapshot HTTP/1.1\r\nHost: " + host + "\r\n" + auth + "\r\n")
+    conn.write_text("GET " + path + " HTTP/1.1\r\nHost: " + host + "\r\n" + auth + "\r\n")
     data: list[u8] = []
     buf: list[u8] = []
     i = 0
@@ -17,7 +18,7 @@ def _get(server: UiDebugServer, ui: Ui, host: str, auth: str) -> str:
         i += 1
     turns = 0
     while turns < 1000:
-        server.poll(ui)
+        server.poll_frame(ui, framebuffer)
         turns += 1
         if conn.wait_readable(5) == 1:
             got = conn.try_read(buf, 0, 4096)
@@ -39,17 +40,23 @@ frame.screen_h = 240
 ui.begin_frame(frame)
 dcl_push_button(ui, "Save", 0, False)
 ui.end_frame()
+framebuffer = UiFramebuffer()
+framebuffer.resize(320, 240)
+dui_render(framebuffer, ui.draw)
 
 server = UiDebugServer(0, "s3cret")
 assert server.ok
 host = "127.0.0.1:" + str(server.port)
 auth = "Authorization: Bearer s3cret\r\n"
 
-good = _get(server, ui, host, auth)
+good = _get(server, ui, framebuffer, "/snapshot", host, auth)
 assert good.startswith("HTTP/1.1 200")
 assert '"texts":["Save"]' in good
-assert _get(server, ui, "evil.example", auth).startswith("HTTP/1.1 403")
-assert _get(server, ui, host, "").startswith("HTTP/1.1 401")
+shot = _get(server, ui, framebuffer, "/screenshot?x=0&y=0&w=32&h=32", host, auth)
+assert shot.startswith("HTTP/1.1 200")
+assert "P3\r\n32 32\r\n255" in shot or "P3\n32 32\n255" in shot
+assert _get(server, ui, framebuffer, "/snapshot", "evil.example", auth).startswith("HTTP/1.1 403")
+assert _get(server, ui, framebuffer, "/snapshot", host, "").startswith("HTTP/1.1 401")
 server.close()
 print(good)
 print("OK")

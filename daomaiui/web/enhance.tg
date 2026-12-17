@@ -3,15 +3,28 @@
 
 def web_enhancement_js(names: list[str]) -> str:
     """Return only the runtimes requested and implemented by this package."""
-    if "partial-navigation" not in names:
+    if "partial-navigation" not in names and "realtime" not in names:
         return ""
     js = "(function(){\"use strict\";"
-    js = js + "document.documentElement.setAttribute(\"data-tigr-enhance-ready\",\"partial-navigation\");"
-    js = js + "document.addEventListener(\"click\",function(e){"
-    js = js + "var a=e.target.closest(\"a[data-tigr-partial]\");"
-    js = js + "if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;"
-    js = js + "e.preventDefault();fetch(a.href,{headers:{\"X-Tigr-Partial\":\"1\"}})"
-    js = js + ".then(function(r){return r.text()}).then(function(t){"
-    js = js + "var p=document.querySelector(a.getAttribute(\"data-tigr-partial\")||\"main\");"
-    js = js + "if(p)p.innerHTML=t;history.pushState({},\"\",a.href);})"
-    return js + ".catch(function(){location.href=a.href});});})();\n"
+    if "partial-navigation" in names:
+        js = js + "document.documentElement.setAttribute(\"data-tigr-enhance-ready\",\"partial-navigation\");"
+        js = js + "document.addEventListener(\"click\",function(e){"
+        js = js + "var a=e.target.closest(\"a[data-tigr-partial]\");"
+        js = js + "if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;"
+        js = js + "e.preventDefault();fetch(a.href,{headers:{\"X-Tigr-Partial\":\"1\"}})"
+        js = js + ".then(function(r){return r.text()}).then(function(t){"
+        js = js + "var p=document.querySelector(a.getAttribute(\"data-tigr-partial\")||\"main\");"
+        js = js + "if(p)p.innerHTML=t;history.pushState({},\"\",a.href);})"
+        js = js + ".catch(function(){location.href=a.href});});"
+    if "realtime" in names:
+        js = js + "document.documentElement.setAttribute(\"data-tigr-enhance-ready\",\"realtime\");"
+        js = js + "(function(){var u=document.querySelector('meta[name=\\\"tigr-realtime-url\\\"]');"
+        js = js + "if(!u)return;var e=document.querySelector('meta[name=\\\"tigr-realtime-epoch\\\"]');"
+        js = js + "var s=document.querySelector('meta[name=\\\"tigr-realtime-since\\\"]');"
+        js = js + "var url=u.content,epoch=e?e.content:\"\",since=s?Number(s.content)||0:0;"
+        js = js + "function poll(){var q=url+'?epoch='+encodeURIComponent(epoch)+'&since='+since;"
+        js = js + "fetch(q,{credentials:'same-origin'}).then(function(r){if(!r.ok)throw Error(r.status);return r.json()})"
+        js = js + ".then(function(v){if(v.epoch)epoch=v.epoch;if(Number(v.revision)>since)since=Number(v.revision);"
+        js = js + "document.dispatchEvent(new CustomEvent('tigr-change',{detail:v}));poll();})"
+        js = js + ".catch(function(){setTimeout(poll,1000)});}poll();})();"
+    return js + "})();\n"

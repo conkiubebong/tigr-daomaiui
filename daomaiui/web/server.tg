@@ -73,6 +73,9 @@ class WebDocument:
     css_rules: list[str]
     enhancements: list[str]
     mode: int
+    realtime_url: str
+    realtime_epoch: str
+    realtime_since: int
 
     def __init__(self, title: str = "DaoMaiUI", mode: int = WEB_MODE_SERVER):
         self.title = title
@@ -80,6 +83,9 @@ class WebDocument:
         self.css_rules = []
         self.enhancements = []
         self.mode = mode
+        self.realtime_url = ""
+        self.realtime_epoch = ""
+        self.realtime_since = 0
 
     def style(self, selector: str, style: WebStyle) -> None:
         """Add one CSS rule; the selector is emitted as supplied by the kit."""
@@ -124,6 +130,17 @@ class WebDocument:
         if name != "" and name not in self.enhancements:
             self.enhancements.append(name)
 
+    def realtime(self, url: str = "/api/events/changes", epoch: str = "", since: int = 0) -> None:
+        """Opt into the transport-only change feed runtime.
+
+        The runtime emits a `tigr-change` browser event. Tigr/WASM owns the
+        reducer and rendering; this generated host code only carries events.
+        """
+        self.enhance("realtime")
+        self.realtime_url = url
+        self.realtime_epoch = epoch
+        self.realtime_since = since
+
     def render_css(self) -> str:
         return "\n".join(self.css_rules) + ("\n" if len(self.css_rules) > 0 else "")
 
@@ -132,6 +149,10 @@ class WebDocument:
         if self.mode == WEB_MODE_ENHANCED and len(self.enhancements) > 0:
             scripts = "<meta name=\"tigr-enhance\" content=\"" + web_escape_attr(
                 ",".join(self.enhancements)) + "\">"
+            if self.realtime_url != "":
+                scripts = scripts + "<meta name=\"tigr-realtime-url\" content=\"" + web_escape_attr(self.realtime_url) + "\">"
+                scripts = scripts + "<meta name=\"tigr-realtime-epoch\" content=\"" + web_escape_attr(self.realtime_epoch) + "\">"
+                scripts = scripts + "<meta name=\"tigr-realtime-since\" content=\"" + str(self.realtime_since) + "\">"
         head = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>"
         head = head + web_escape_text(self.title) + "</title>"
         if css_href == "":

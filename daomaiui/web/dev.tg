@@ -78,7 +78,10 @@ def _request_path(request: str) -> str:
         return "index.html"
     if path.find("/") == 0:
         path = path[1:len(path)]
-    if path == "" or path.find("..") >= 0 or path.find("\\") >= 0 or path.find(":") >= 0:
+    # Static development assets are emitted with literal safe paths. Reject
+    # percent-encoded paths before any future decoder can turn them into dot
+    # segments or separators and bypass the traversal checks below.
+    if path == "" or path.find("%") >= 0 or path.find("..") >= 0 or path.find("\\") >= 0 or path.find(":") >= 0:
         return ""
     return path
 

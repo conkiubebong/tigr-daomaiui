@@ -14,7 +14,7 @@ from daomaiui.debug.snapshot import dui_debug_json_str
 _FRAME_LIMIT = 65536
 _REPLY_LIMIT = 4194304
 
-_TOOLS = '{"tools":[{"name":"ui.inspect_tree","description":"Inspect the bounded native UI tree.","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":true}},{"name":"ui_snapshot","description":"Legacy alias for ui.inspect_tree.","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":true}},{"name":"ui.accessibility_tree","description":"Read bounded native roles, names and states.","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":true}}]}'
+_TOOLS = '{"tools":[{"name":"ui.inspect_tree","description":"Inspect the bounded native UI tree.","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":true}},{"name":"ui_snapshot","description":"Legacy alias for ui.inspect_tree.","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":true}},{"name":"ui.accessibility_tree","description":"Read bounded native roles, names and states.","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":true}},{"name":"ui.screenshot","description":"Read a bounded PPM crop of the last rendered native frame.","inputSchema":{"type":"object","properties":{"x":{"type":"integer"},"y":{"type":"integer"},"w":{"type":"integer"},"h":{"type":"integer"}},"additionalProperties":false},"annotations":{"readOnlyHint":true}}]}'
 
 
 def _fetch(port: str, token: str, endpoint: str = "/snapshot") -> str:
@@ -79,10 +79,21 @@ def _handle(line: str, port: str, token: str) -> str:
     if method == "tools/call":
         params = parse_object(request.raw("params", "{}"))
         name = params.text("name", "")
-        if name != "ui.inspect_tree" and name != "ui_snapshot" and name != "ui.accessibility_tree":
+        if name != "ui.inspect_tree" and name != "ui_snapshot" and name != "ui.accessibility_tree" and name != "ui.screenshot":
             return _error(ident, -32602, "unknown tool")
         try:
-            text = _fetch(port, token, "/accessibility-tree" if name == "ui.accessibility_tree" else "/snapshot")
+            endpoint = "/accessibility-tree" if name == "ui.accessibility_tree" else ("/screenshot" if name == "ui.screenshot" else "/snapshot")
+            if name == "ui.screenshot":
+                arguments = parse_object(params.raw("arguments", "{}"))
+                if arguments.error_code != 0:
+                    return _error(ident, -32602, "invalid screenshot arguments")
+                query: list[str] = []
+                if arguments.has("x"): query.append("x=" + str(arguments.integer("x", 0)))
+                if arguments.has("y"): query.append("y=" + str(arguments.integer("y", 0)))
+                if arguments.has("w"): query.append("w=" + str(arguments.integer("w", 640)))
+                if arguments.has("h"): query.append("h=" + str(arguments.integer("h", 480)))
+                if len(query) > 0: endpoint += "?" + "&".join(query)
+            text = _fetch(port, token, endpoint)
             return _result(ident, '{"content":[{"type":"text","text":' + dui_debug_json_str(text) + "}]}")
         except OSError as error:
             return _result(ident, '{"content":[{"type":"text","text":' + dui_debug_json_str(str(error)) + '}],"isError":true}')

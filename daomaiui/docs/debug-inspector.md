@@ -7,7 +7,7 @@ browser bridge additionally uses `tigr_sha256` and `tigr_base64`.
 
 ```mermaid
 flowchart LR
-    A[Your app: UiDebugServer] -- "GET /snapshot (127.0.0.1)" --> B[curl or a script]
+    A[Your app: UiDebugServer] -- "GET /snapshot or /screenshot (127.0.0.1)" --> B[curl or a script]
     A -- "GET /snapshot (127.0.0.1)" --> C[daomaiui-mcp.exe]
     C -- "stdio (MCP)" --> D[MCP client]
 ```
@@ -35,7 +35,7 @@ while win.poll(inp, wait):
     inp.frame_done()
     win.apply(ui.out)
     win.render_and_present(fb, ui.draw)
-    dbg.poll(ui)                        # never blocks
+    dbg.poll_frame(ui, fb)              # never blocks; exposes last frame
     wait = ui.out.repaint_after_ms
     if wait < 0 or wait > 50:           # keep serving while the UI is idle
         wait = 50
@@ -55,6 +55,7 @@ curl -H "Authorization: Bearer my-token" http://127.0.0.1:8765/snapshot
 | Path | Answer |
 | --- | --- |
 | `/snapshot` | the screen as JSON |
+| `/screenshot?x=0&y=0&w=640&h=480` | bounded PPM crop of the last rendered framebuffer (maximum 307,200 pixels) |
 | `/health` | `{"ok":true}` |
 
 The server listens on `127.0.0.1` only and rejects other `Host` headers (403),
@@ -105,7 +106,7 @@ daomai build modules/tigr_daomaiui/daomaiui/debug/mcp/main.tg --release -o daoma
 ```
 
 It offers the read-only tools `ui.inspect_tree`, its legacy `ui_snapshot` alias,
-and `ui.accessibility_tree`. The Web bridge additionally exposes bounded
+`ui.accessibility_tree` and `ui.screenshot` (bounded PPM text). The Web bridge additionally exposes bounded
 `ui.key`, `ui.touch`, `ui.scenario` and bounded `ui.stress` actions, together
 with click/type/scroll/highlight replay. Scenario steps are capped at 256 and
 stress repeat counts at 1000; both use the same deterministic bounded action

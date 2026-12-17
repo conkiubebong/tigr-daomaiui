@@ -59,9 +59,26 @@ function Assert-Zip([string] $ZipPath, [string[]] $ExpectedFiles) {
                 throw "ZIP is missing required file '$required': $ZipPath"
             }
         }
+        foreach ($entry in $fileEntries) {
+            if ($entry.CompressedLength -ne $entry.Length) {
+                throw "ZIP entry is compressed; release archives must use stored files: $($entry.FullName)"
+            }
+        }
     }
     finally {
         $archive.Dispose()
+    }
+}
+
+function Convert-ToStoredZip([string] $SourcePath, [string] $DestinationPath) {
+    $python = Get-Command python -ErrorAction SilentlyContinue
+    if ($null -eq $python) {
+        throw 'Python 3 is required to create stored release ZIPs.'
+    }
+    $code = 'import sys,zipfile; src=zipfile.ZipFile(sys.argv[1]); dst=zipfile.ZipFile(sys.argv[2], chr(119), compression=zipfile.ZIP_STORED); [dst.writestr(zipfile.ZipInfo(i.filename, i.date_time), src.read(i), compress_type=zipfile.ZIP_STORED) for i in src.infolist() if not i.is_dir()]; dst.close(); src.close()'
+    & $python.Source -c $code $SourcePath $DestinationPath
+    if ($LASTEXITCODE -ne 0) {
+        throw "Python failed to create stored ZIP: $DestinationPath"
     }
 }
 
@@ -129,7 +146,10 @@ try {
         $tempPath = Join-Path ([System.IO.Path]::GetTempPath()) ("tigr_daomaiui-$tag-$([guid]::NewGuid().ToString('N')).zip")
         $temporaryFiles.Add($tempPath)
 
-        Invoke-Git @('archive', '--format=zip', "--output=$tempPath", $tag) | Out-Null
+        $compressedPath = Join-Path ([System.IO.Path]::GetTempPath()) ("tigr_daomaiui-$tag-compressed-$([guid]::NewGuid().ToString('N')).zip")
+        $temporaryFiles.Add($compressedPath)
+        Invoke-Git @('archive', '--format=zip', "--output=$compressedPath", $tag) | Out-Null
+        Convert-ToStoredZip $compressedPath $tempPath
         Assert-Zip $tempPath $tagFiles
         $generatedHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $tempPath).Hash.ToLowerInvariant()
 

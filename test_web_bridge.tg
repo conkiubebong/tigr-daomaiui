@@ -1,4 +1,4 @@
-from daomaiui.web.bridge import WEB_BRIDGE_MAX_FRAME, WEB_BRIDGE_MAX_REQUESTS, WEB_BRIDGE_TIMEOUT_MS, web_bridge_frame
+from daomaiui.web.bridge import WEB_BRIDGE_MAX_FRAME, WEB_BRIDGE_MAX_REQUESTS, WEB_BRIDGE_TIMEOUT_MS, WEB_BRIDGE_CAP_INSPECT, WEB_BRIDGE_CAP_INTERACT, WebMcpBridge, web_bridge_frame
 
 
 frame = web_bridge_frame("{\"tool\":\"ui.inspect_tree\"}")
@@ -10,4 +10,12 @@ assert int(large[1]) == 126 and int(large[2]) == 0 and int(large[3]) == 126, "ex
 assert len(large) == 130, "extended frame size mismatch"
 assert WEB_BRIDGE_MAX_FRAME == 65536, "bridge frame bound changed"
 assert WEB_BRIDGE_MAX_REQUESTS == 1000 and WEB_BRIDGE_TIMEOUT_MS == 5000, "bridge reliability bounds changed"
+scoped = WebMcpBridge(18767, "inspect=tree-secret;interact=input-secret", "", WEB_BRIDGE_CAP_INSPECT | WEB_BRIDGE_CAP_INTERACT)
+assert scoped.authenticate("tree-secret"), "scoped inspect token should authenticate"
+assert scoped.authorized("ui.inspect_tree"), "inspect token should read the tree"
+assert not scoped.authorized("ui.click"), "inspect token must not inject input"
+assert scoped.authenticate("input-secret"), "scoped interact token should authenticate"
+assert scoped.authorized("ui.click"), "interact token should inject input"
+assert not scoped.authenticate("bad-secret"), "unknown scoped token must be rejected"
+scoped.close()
 print("ALL WEB BRIDGE CHECKS PASSED")

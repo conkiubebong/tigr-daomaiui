@@ -119,6 +119,8 @@ def _handle(line: str, bridge: WebMcpBridge) -> str:
     allowed = name == "ui.inspect_tree" or name == "ui.accessibility_tree" or name == "ui.screenshot" or name == "ui.inspect_node" or name == "ui.pick" or name == "ui.click" or name == "ui.type" or name == "ui.key" or name == "ui.touch" or name == "ui.drag" or name == "ui.wait" or name == "ui.stress" or name == "ui.scroll" or name == "ui.highlight" or name == "ui.clear_highlight" or name == "ui.watch_events"
     if not allowed:
         return _error(ident, -32602, "unknown Web inspector tool")
+    if not bridge.authorized(name):
+        return _error(ident, 3, "capability is not granted")
     arguments = params.raw("arguments", "{}")
     command = '{"id":' + ident + ',"tool":' + dui_debug_json_str(name) + ',"arguments":' + arguments + "}"
     response = bridge.request(command)

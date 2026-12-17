@@ -13,6 +13,13 @@ WEB_BRIDGE_MAX_FRAME = 65536
 WEB_BRIDGE_MAX_REQUESTS = 1000
 WEB_BRIDGE_TIMEOUT_MS = 5000
 WEB_BRIDGE_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+WEB_BRIDGE_CAP_INSPECT = 1
+WEB_BRIDGE_CAP_CAPTURE = 2
+WEB_BRIDGE_CAP_INTERACT = 4
+WEB_BRIDGE_CAP_STRESS = 8
+WEB_BRIDGE_CAP_MUTATE = 16
+WEB_BRIDGE_CAP_ALL = 31
+WEB_BRIDGE_ERR_CAPABILITY = 3
 
 
 def web_bridge_bytes(text: str) -> list[int]:
@@ -82,14 +89,79 @@ class WebMcpBridge:
     origin: str
     port: int
     requests: int
+    capabilities: int
+    session_capabilities: int
 
-    def __init__(self, port: int = 8765, token: str = "", origin: str = ""):
+    def __init__(self, port: int = 8765, token: str = "", origin: str = "", capabilities: int = WEB_BRIDGE_CAP_ALL):
         self.listener = listen("127.0.0.1:" + str(port), 8)
         self.conn = Conn(-1, -1)
         self.token = token
         self.origin = origin
         self.port = port
         self.requests = 0
+        self.capabilities = capabilities & WEB_BRIDGE_CAP_ALL
+        self.session_capabilities = self.capabilities
+
+    def set_capabilities(self, capabilities: int) -> None:
+        """Restrict the capabilities available to future browser sessions."""
+        self.capabilities = capabilities & WEB_BRIDGE_CAP_ALL
+        self.session_capabilities = self.capabilities
+
+    def _token_capabilities(self, candidate: str) -> int:
+        """Resolve plain or scoped tokens to the configured session mask."""
+        if self.token == "":
+            return self.capabilities
+        if self.token.find("=") < 0:
+            if candidate == self.token:
+                return self.capabilities
+            return 0
+        i = 0
+        while i <= len(self.token):
+            end = self.token.find(";", i)
+            if end < 0:
+                end = len(self.token)
+            item = self.token[i:end]
+            split = item.find("=")
+            if split > 0 and item[split + 1:len(item)] == candidate:
+                name = item[0:split].lower()
+                if name == "inspect":
+                    return WEB_BRIDGE_CAP_INSPECT
+                if name == "capture":
+                    return WEB_BRIDGE_CAP_CAPTURE
+                if name == "interact":
+                    return WEB_BRIDGE_CAP_INTERACT
+                if name == "stress":
+                    return WEB_BRIDGE_CAP_STRESS
+                if name == "mutate":
+                    return WEB_BRIDGE_CAP_MUTATE
+            if end == len(self.token):
+                break
+            i = end + 1
+        return 0
+
+    def authenticate(self, candidate: str) -> bool:
+        """Select session capabilities for a query token."""
+        granted = self._token_capabilities(candidate)
+        if granted == 0 and self.token != "":
+            self.session_capabilities = 0
+            return False
+        self.session_capabilities = granted
+        return True
+
+    def required_capability(self, tool: str) -> int:
+        if tool == "ui.inspect_tree" or tool == "ui.accessibility_tree" or tool == "ui.inspect_node" or tool == "ui.pick" or tool == "ui.watch_events":
+            return WEB_BRIDGE_CAP_INSPECT
+        if tool == "ui.screenshot" or tool == "ui.highlight" or tool == "ui.clear_highlight":
+            return WEB_BRIDGE_CAP_CAPTURE
+        if tool == "ui.stress" or tool == "ui.scenario":
+            return WEB_BRIDGE_CAP_STRESS
+        if tool.find("ui.") == 0:
+            return WEB_BRIDGE_CAP_INTERACT
+        return 0
+
+    def authorized(self, tool: str) -> bool:
+        required = self.required_capability(tool)
+        return required == 0 or (self.session_capabilities & required) == required
 
     def close(self) -> None:
         if not self.conn.closed:
@@ -160,7 +232,7 @@ class WebMcpBridge:
         version = self._header(head, "sec-websocket-version")
         if upgrade != "websocket" or connection.find("upgrade") < 0 or version != "13":
             return False
-        if self.token != "" and self._query_token(path) != self.token:
+        if not self.authenticate(self._query_token(path)):
             return False
         request_origin = self._header(head, "origin")
         # A token authenticates non-browser MCP clients. Tokenless browser
@@ -243,6 +315,17 @@ class WebMcpBridge:
         if request == "":
             self.conn.close()
             return False
+        tool_marker = '"tool":"'
+        tool_at = request.find(tool_marker)
+        if tool_at >= 0:
+            tool_start = tool_at + len(tool_marker)
+            tool_end = request.find('"', tool_start)
+            if tool_end < 0 or not self.authorized(request[tool_start:tool_end]):
+                response = '{"ok":false,"error":{"code":' + str(WEB_BRIDGE_ERR_CAPABILITY) + ',"message":"capability is not granted"}}'
+                frame = web_bridge_frame(response)
+                self.conn.write(frame, 0, len(frame))
+                self.requests += 1
+                return True
         response = handler(request)
         if len(web_bridge_bytes(response)) > WEB_BRIDGE_MAX_FRAME:
             self.conn.close()

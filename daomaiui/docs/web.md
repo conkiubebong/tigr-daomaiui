@@ -97,6 +97,11 @@ accepts only `http://localhost`, `http://127.0.0.1` or `[::1]` browser origins
 with an optional numeric port. Supplying `ORIGIN`
 enables an exact origin allowlist (for example `http://127.0.0.1:8080`). Use a
 token for shared development machines and CI.
+For least privilege, use a scoped policy such as
+`inspect=tree-secret;capture=shot-secret;interact=input-secret;stress=load-secret`.
+The query token selects one capability for that browser session; an inspect
+token cannot inject input or run stress. A plain token keeps the legacy
+all-capability debug behaviour.
 The native transport stress fixture alternates DOM and accessibility snapshots
 and supports extended WebSocket text frames within the bridge limit.
 

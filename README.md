@@ -136,7 +136,7 @@ powershell -ExecutionPolicy Bypass -File tools/prepare-release.ps1 `
 The command validates `v0.3.14` through `v0.3.20`, checks that every ZIP file
 matches its tag tree and SHA-256, and writes only a `versions` fragment for
 manual review. The seven releases are published at GitHub and `update.json`
-currently points `latest` to `v0.3.20`; rerun the same checks before future
+currently points `latest` to the newest verified release; rerun the same checks before future
 uploads. Existing archives that differ fail closed; use `-Force` only after
 reviewing the replacement. Do not add a generated URL to `update.json` until
 the matching GitHub asset exists and its downloaded SHA-256 has been checked.

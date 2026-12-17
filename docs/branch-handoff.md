@@ -1,11 +1,11 @@
 # Branch handoff
 
-- Branch: `codex/daomaiui-native-screenshot`
-- Scope: native inspector framebuffer bridge, bounded PPM screenshot crop,
-  native MCP `ui.screenshot`, documentation and debug-server fixture.
+- Branch: `codex/release-daomaiui-v0.3.23`
+- Scope: release manifest and deterministic archive for the already merged Linux X11 slice.
 - Preserved unrelated worktree changes: `daomaiui/debug/snapshot.tg`,
-  `daomaiui/platform/win32.tg`, `.tmp/` and existing release metadata.
+  `daomaiui/platform/win32.tg`, `.tmp/`, `modules/`, and existing release metadata.
 
-Required gates before merge: native accessibility, Web bridge/server, shared
-view, debug-server loopback screenshot, native MCP build, and downstream
-DaoMaiVM UI/MCP smoke.
+Required gates before merge: deterministic ZIP tree/hash, module manifest validation,
+Linux X11 no-display contract, and DaoMaiVM MCP/UI smoke using the pinned published
+dependency. The archive upload is an external release step and is not performed by
+this local branch.

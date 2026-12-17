@@ -7,7 +7,7 @@ token authentication is enabled.
 
 import sys
 from mcp_stdin import prepare_input, read_byte
-from tigr_json import parse_object
+from tigr_json import parse_object, JsonObject
 from daomaiui.debug.snapshot import dui_debug_json_str
 from daomaiui.web.bridge import WebMcpBridge
 
@@ -104,6 +104,62 @@ def _object(line: str, key: str) -> str:
     return "{}"
 
 
+def _arg_string(args: JsonObject, key: str, required: bool = False) -> bool:
+    if not args.has(key):
+        return not required
+    token = args.raw(key, "")
+    return len(token) >= 2 and token[0] == '"' and token[len(token) - 1] == '"'
+
+
+def _arg_integer(args: JsonObject, key: str, minimum: int, maximum: int, required: bool = False) -> bool:
+    if not args.has(key):
+        return not required
+    token = args.raw(key, "")
+    if token == "" or token == "-":
+        return False
+    value = args.integer(key, 2147483647)
+    if value == 2147483647 and token != "2147483647":
+        return False
+    return value >= minimum and value <= maximum
+
+
+def _arg_selector(args: JsonObject, required: bool = True) -> bool:
+    has_selector = args.has("selector") and _arg_string(args, "selector")
+    has_id = args.has("id") and _arg_string(args, "id")
+    return (has_selector or has_id) if required else (not (args.has("selector") or args.has("id")) or has_selector or has_id)
+
+
+def _valid_arguments(name: str, source: str) -> bool:
+    args = parse_object(source, 65536, 32)
+    if args.error_code != 0:
+        return False
+    if name == "ui.inspect_node" or name == "ui.click" or name == "ui.highlight":
+        return _arg_selector(args)
+    if name == "ui.type":
+        return _arg_selector(args) and _arg_string(args, "value", True)
+    if name == "ui.key":
+        return _arg_selector(args) and _arg_string(args, "key", True) and len(args.text("key", "")) <= 64
+    if name == "ui.pick":
+        return _arg_integer(args, "x", 0, 32768, True) and _arg_integer(args, "y", 0, 32768, True)
+    if name == "ui.touch":
+        if args.has("selector") or args.has("id"):
+            return _arg_selector(args)
+        return _arg_integer(args, "x", 0, 32768, True) and _arg_integer(args, "y", 0, 32768, True)
+    if name == "ui.drag":
+        return _arg_integer(args, "x1", 0, 32768, True) and _arg_integer(args, "y1", 0, 32768, True) and _arg_integer(args, "x2", 0, 32768, True) and _arg_integer(args, "y2", 0, 32768, True) and _arg_integer(args, "steps", 1, 32)
+    if name == "ui.wait":
+        return _arg_integer(args, "ms", 0, 5000)
+    if name == "ui.scenario":
+        return args.has("steps") and args.raw("steps", "").find("[") == 0 and len(args.raw("steps", "")) <= 65536 and _arg_integer(args, "repeat", 1, 100) and _arg_integer(args, "timeout_ms", 1, 60000)
+    if name == "ui.stress":
+        if args.has("steps"):
+            return args.raw("steps", "").find("[") == 0 and len(args.raw("steps", "")) <= 65536 and _arg_integer(args, "repeat", 1, 1000)
+        return _arg_selector(args) and _arg_string(args, "action", True) and args.text("action", "") in ["click", "key", "touch"] and _arg_integer(args, "repeat", 1, 1000)
+    if name == "ui.scroll":
+        return _arg_selector(args, False) and _arg_integer(args, "x", 0, 32768) and _arg_integer(args, "y", 0, 32768)
+    return True
+
+
 def _handle(line: str, bridge: WebMcpBridge) -> str:
     if len(line) == 0 or len(line) > 65536:
         return _error("null", -32700, "parse error")
@@ -132,6 +188,8 @@ def _handle(line: str, bridge: WebMcpBridge) -> str:
     if not bridge.authorized(name):
         return _error(ident, 3, "capability is not granted")
     arguments = params.raw("arguments", "{}")
+    if not _valid_arguments(name, arguments):
+        return _error(ident, -32602, "invalid arguments for " + name)
     command = '{"id":' + ident + ',"tool":' + dui_debug_json_str(name) + ',"arguments":' + arguments + "}"
     response = bridge.request(command)
     if response == "":

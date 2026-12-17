@@ -1,0 +1,111 @@
+"""Minimal Linux X11 window adapter backed by the optional scalar shim.
+
+The shim owns X11 ABI details and exposes only an opaque handle, a fixed event
+buffer and the existing 0xAARRGGBB framebuffer. This first slice deliberately
+keeps clipboard/IME/key-symbol translation out of the boundary; callers can
+fall back to the headless renderer when no X server is available.
+"""
+
+from daomaiui.core.types import UiInput, DUI_EV_FOCUS
+from daomaiui.render.raster import UiFramebuffer
+
+@extern("C", dll="libdaomaiui_x11.so", name="dm_x11_open")
+def _dm_x11_open(title: list[u8], width: i32, height: i32) -> int: pass
+
+@extern("C", dll="libdaomaiui_x11.so", name="dm_x11_close")
+def _dm_x11_close(handle: int) -> None: pass
+
+@extern("C", dll="libdaomaiui_x11.so", name="dm_x11_poll")
+def _dm_x11_poll(handle: int, timeout_ms: i32, events: list[i32], capacity: i32) -> i32: pass
+
+@extern("C", dll="libdaomaiui_x11.so", name="dm_x11_present")
+def _dm_x11_present(handle: int, pixels: list[int], width: i32, height: i32) -> i32: pass
+
+@extern("C", dll="libdaomaiui_x11.so", name="dm_x11_set_title")
+def _dm_x11_set_title(handle: int, title: list[u8]) -> i32: pass
+
+@extern("C", dll="libdaomaiui_x11.so", name="dm_x11_width")
+def _dm_x11_width(handle: int) -> i32: pass
+
+@extern("C", dll="libdaomaiui_x11.so", name="dm_x11_height")
+def _dm_x11_height(handle: int) -> i32: pass
+
+
+class UiWindow:
+    """Linux X11 window with a headless-safe open failure."""
+
+    handle: int
+    is_open: bool
+    width: int
+    height: int
+
+    def __init__(self):
+        self.handle = 0
+        self.is_open = False
+        self.width = 0
+        self.height = 0
+
+    def open(self, title: str, width_pt: int, height_pt: int) -> bool:
+        if self.is_open:
+            return False
+        self.handle = _dm_x11_open(title.encode_utf8z(), i32(width_pt), i32(height_pt))
+        if self.handle == 0:
+            return False
+        self.width = width_pt
+        self.height = height_pt
+        self.is_open = True
+        return True
+
+    def close(self):
+        if self.handle != 0:
+            _dm_x11_close(self.handle)
+        self.handle = 0
+        self.is_open = False
+
+    def set_title(self, title: str):
+        if self.handle != 0:
+            _dm_x11_set_title(self.handle, title.encode_utf8z())
+
+    def client_w(self) -> int:
+        return int(_dm_x11_width(self.handle)) if self.handle != 0 else 0
+
+    def client_h(self) -> int:
+        return int(_dm_x11_height(self.handle)) if self.handle != 0 else 0
+
+    def poll(self, inp: UiInput, wait_ms: int) -> bool:
+        if self.handle == 0:
+            return False
+        events: list[i32] = [i32(0)] * 256
+        count = _dm_x11_poll(self.handle, i32(wait_ms), events, i32(32))
+        if count < i32(0):
+            return False
+        inp.screen_w = self.client_w()
+        inp.screen_h = self.client_h()
+        i: int = 0
+        while i < int(count):
+            base = i * 8
+            kind = int(events[base])
+            if kind == 1:
+                return False
+            if kind == 2:
+                inp.screen_w = int(events[base + 1])
+                inp.screen_h = int(events[base + 2])
+            elif kind == 3:
+                inp.pointer_move(int(events[base + 1]), int(events[base + 2]))
+            elif kind == 4:
+                inp.pointer_move(int(events[base + 2]), int(events[base + 3]))
+                inp.pointer_button(int(events[base + 1]), True)
+            elif kind == 5:
+                inp.pointer_move(int(events[base + 2]), int(events[base + 3]))
+                inp.pointer_button(int(events[base + 1]), False)
+            elif kind == 6:
+                inp.wheel(int(events[base + 1]), int(events[base + 2]))
+            elif kind == 9:
+                inp.focused = events[base + 1] != i32(0)
+                inp.push_event(DUI_EV_FOCUS, int(events[base + 1]), 0, 0)
+            i += 1
+        return True
+
+    def present(self, fb: UiFramebuffer):
+        if self.handle != 0:
+            _dm_x11_present(self.handle, fb.pix, i32(fb.w), i32(fb.h))

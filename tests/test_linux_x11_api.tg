@@ -1,0 +1,6 @@
+from daomaiui.platform.linux_x11 import UiWindow
+
+window = UiWindow()
+assert not window.is_open, "Linux X11 window must start closed"
+assert window.client_w() == 0 and window.client_h() == 0, "closed window dimensions"
+print("LINUX X11 API CONTRACT PASSED")

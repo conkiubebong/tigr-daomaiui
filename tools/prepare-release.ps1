@@ -32,7 +32,12 @@ function Get-GitText([string[]] $Arguments) {
 }
 
 function Get-TagFiles([string] $Tag) {
-    return @(Invoke-Git @('ls-tree', '-r', '--name-only', $Tag))
+    # Native module installation rejects hidden path components (for example
+    # .gitignore) so they must not enter a distributable package.
+    return @(Invoke-Git @('ls-tree', '-r', '--name-only', $Tag) | Where-Object {
+        $parts = $_ -split '/'
+        @($parts | Where-Object { $_.StartsWith('.') }).Count -eq 0
+    })
 }
 
 function Assert-Zip([string] $ZipPath, [string[]] $ExpectedFiles) {
@@ -75,7 +80,7 @@ function Convert-ToStoredZip([string] $SourcePath, [string] $DestinationPath) {
     if ($null -eq $python) {
         throw 'Python 3 is required to create stored release ZIPs.'
     }
-    $code = 'import sys,zipfile; src=zipfile.ZipFile(sys.argv[1]); dst=zipfile.ZipFile(sys.argv[2], chr(119), compression=zipfile.ZIP_STORED); [dst.writestr(zipfile.ZipInfo(i.filename, i.date_time), src.read(i), compress_type=zipfile.ZIP_STORED) for i in src.infolist() if not i.is_dir()]; dst.close(); src.close()'
+    $code = 'import sys,zipfile; src=zipfile.ZipFile(sys.argv[1]); dst=zipfile.ZipFile(sys.argv[2], chr(119), compression=zipfile.ZIP_STORED); [dst.writestr(zipfile.ZipInfo(i.filename, i.date_time), src.read(i), compress_type=zipfile.ZIP_STORED) for i in src.infolist() if not i.is_dir() and not any(p.startswith(chr(46)) for p in i.filename.replace(chr(92), chr(47)).split(chr(47)))]; dst.close(); src.close()'
     & $python.Source -c $code $SourcePath $DestinationPath
     if ($LASTEXITCODE -ne 0) {
         throw "Python failed to create stored ZIP: $DestinationPath"

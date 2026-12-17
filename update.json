@@ -178,7 +178,7 @@
     },
     "v0.3.13": {
       "url": "https://github.com/conkiubebong/tigr_daomaiui/releases/download/v0.3.13/tigr_daomaiui-v0.3.13.zip",
-      "sha256": "REPLACE_WITH_PACKAGED_SHA256",
+      "sha256": "a952a16e391256cdba5bc65e0f64f3b2cfb674e37cb98798c92f54d3ac687406",
       "date": "2026-12-17",
       "dependencies": {
         "tigr_image": "v0.3.0",

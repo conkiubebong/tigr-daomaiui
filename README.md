@@ -125,8 +125,8 @@ Details: [Windows](daomaiui/docs/platforms/windows.md),
 ### Deterministic release preparation
 
 Release archives are created directly from annotated/lightweight Git tags with
-`git archive`; Node.js is not involved. Validate or prepare the currently
-pending module releases with PowerShell:
+`git archive`; Node.js is not involved. Validate or prepare module releases
+with PowerShell:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools/prepare-release.ps1 `
@@ -135,8 +135,8 @@ powershell -ExecutionPolicy Bypass -File tools/prepare-release.ps1 `
 
 The command validates `v0.3.14` through `v0.3.20`, checks that every ZIP file
 matches its tag tree and SHA-256, and writes only a `versions` fragment for
-manual review. It does not publish a GitHub release and does not change
-`update.json` or its `latest` field. Existing archives that differ fail closed;
-use `-Force` only after reviewing the replacement. The generated URLs are
-release candidates and must not be added to `update.json` until the matching
-GitHub assets actually exist.
+manual review. The seven releases are published at GitHub and `update.json`
+currently points `latest` to `v0.3.20`; rerun the same checks before future
+uploads. Existing archives that differ fail closed; use `-Force` only after
+reviewing the replacement. Do not add a generated URL to `update.json` until
+the matching GitHub asset exists and its downloaded SHA-256 has been checked.

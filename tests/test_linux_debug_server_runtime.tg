@@ -1,0 +1,7 @@
+from daomaiui.debug.server import UiDebugServer
+
+server = UiDebugServer(0, "gate")
+assert server.ok, "debug server must bind loopback"
+assert server.port > 0
+server.close()
+print("LINUX DEBUG SERVER RUNTIME PASSED")

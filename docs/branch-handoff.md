@@ -1,11 +1,10 @@
 # Branch handoff
 
-- Branch: `codex/linux-x11-runtime-gate`
-- Scope: real X11 open/close regression gate that exercises native FFI.
+- Branch: `codex/linux-debug-http-body`
+- Scope: bounded HTTP body parsing for authenticated semantic UI actions on Linux.
 - Preserved unrelated worktree changes: `daomaiui/debug/snapshot.tg`,
   `daomaiui/platform/win32.tg`, `.tmp/`, `modules/`, and existing release metadata.
 
-Required gates before merge: compile and execute the open/close test under
-Xvfb. The separate high-level tigr_net inspector path remains an explicit
-module/compiler gate until its Linux runtime trap is fixed; it is not hidden by
-this X11 change. The release archive remains a separate asset-upload step.
+Required gates before merge: Linux-path debug-server compile/runtime, DaoMaiVM
+Xvfb health/action/snapshot smoke, and a scoped diff review. The release archive
+remains a separate asset-upload step.

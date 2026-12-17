@@ -16,7 +16,8 @@ out, handles input and draws.
 - A software renderer (headless) and a Win32 window back end.
 - An opt-in [debug inspector](daomaiui/docs/debug-inspector.md) that lets outside tools read the screen.
 - Native and Web MCP replay tools for bounded inspect, accessibility, keyboard,
-  touch, drag, wait and stress testing; all debug transport is opt-in.
+  touch, drag, wait, deterministic scenario replay and stress testing; all
+  debug transport is opt-in.
 - A Web renderer with zero-JS HTML fallback, shared native/Web view nodes,
   accessible popover/menu/toast primitives, opt-in realtime state sync and the
   `daomai bridge-mcp-web` browser-debug bridge.

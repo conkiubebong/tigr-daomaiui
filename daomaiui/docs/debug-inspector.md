@@ -106,8 +106,10 @@ daomai build modules/tigr_daomaiui/daomaiui/debug/mcp/main.tg --release -o daoma
 
 It offers the read-only tools `ui.inspect_tree`, its legacy `ui_snapshot` alias,
 and `ui.accessibility_tree`. The Web bridge additionally exposes bounded
-`ui.key`, `ui.touch` and bounded `ui.stress` actions, together with
-click/type/scroll/highlight replay. Stress repeat counts are capped at 1000.
+`ui.key`, `ui.touch`, `ui.scenario` and bounded `ui.stress` actions, together
+with click/type/scroll/highlight replay. Scenario steps are capped at 256 and
+stress repeat counts at 1000; both use the same deterministic bounded action
+contract as the native bridge.
 The arguments are the port and the token of the app.
 
 API: [debug](api/debug.md).

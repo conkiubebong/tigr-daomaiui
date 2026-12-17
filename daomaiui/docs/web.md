@@ -75,7 +75,7 @@ For debug-only browser control in a `ui-debug` build, use
 `page.debug_inspector("ws://127.0.0.1:8765/debug")`. The runtime accepts the
 shared `ui.inspect_tree`, `ui.pick`, `ui.click`, `ui.highlight`,
 `ui.clear_highlight`, `ui.inspect_node`, `ui.type`, `ui.scroll`,
-`ui.key`, `ui.touch`, `ui.drag`, `ui.wait`, `ui.stress`, `ui.screenshot` and `ui.watch_events` command names and returns bounded JSON
+`ui.key`, `ui.touch`, `ui.drag`, `ui.wait`, `ui.scenario`, `ui.stress`, `ui.screenshot` and `ui.watch_events` command names and returns bounded JSON
 including node bounds,
 selected computed style tokens and redacted control state.
 `ui.inspect_tree`, `ui.inspect_node` and `ui.screenshot` accept `profile`
@@ -85,6 +85,11 @@ or `full` retain the complete bounded dump.
 It also exposes `ui.accessibility_tree`, returning bounded
 `tigr-ui-accessibility/1` role/name/state records for keyboard and assistive
 technology-oriented inspection.
+`ui.scenario` accepts the shared bounded `steps` payload (`click`, `key`,
+`type`, `touch`, `drag`, `wait`) with `seed`, `repeat` and `timeout_ms`.
+`ui.stress` accepts the same payload for repeatable browser loads. The result
+uses `tigr-ui-scenario/1` and includes the final tree, semantic screenshot and
+event trace; virtual wait time never blocks the browser bridge.
 Do not call this method in a production document.
 
 The optional `daomaiui.web.bridge.WebMcpBridge` provides the native transport;

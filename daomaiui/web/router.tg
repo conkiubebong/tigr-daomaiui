@@ -1,0 +1,72 @@
+# Backend-neutral exact-path router with deterministic history.
+
+WEB_ROUTER_DEFAULT_MAX_HISTORY = 128
+WEB_ROUTER_DEFAULT_MAX_ROUTES = 1024
+
+
+class WebRouter:
+    paths: list[str]
+    names: list[str]
+    history: list[str]
+    cursor: int
+    current: str
+    max_history: int
+    max_routes: int
+
+    def __init__(self, initial: str = "/", max_history: int = WEB_ROUTER_DEFAULT_MAX_HISTORY,
+                 max_routes: int = WEB_ROUTER_DEFAULT_MAX_ROUTES):
+        if max_history < 2:
+            max_history = WEB_ROUTER_DEFAULT_MAX_HISTORY
+        if max_routes < 1:
+            max_routes = WEB_ROUTER_DEFAULT_MAX_ROUTES
+        self.paths = []
+        self.names = []
+        self.history = [initial]
+        self.cursor = 0
+        self.current = initial
+        self.max_history = max_history
+        self.max_routes = max_routes
+
+    def add(self, path: str, name: str) -> None:
+        i = 0
+        while i < len(self.paths):
+            if self.paths[i] == path:
+                self.names[i] = name
+                return
+            i += 1
+        if len(self.paths) >= self.max_routes:
+            return
+        self.paths.append(path)
+        self.names.append(name)
+
+    def match(self, path: str) -> str:
+        i = 0
+        while i < len(self.paths):
+            if self.paths[i] == path:
+                return self.names[i]
+            i += 1
+        return ""
+
+    def navigate(self, path: str) -> bool:
+        if self.match(path) == "":
+            return False
+        while len(self.history) > self.cursor + 1:
+            self.history.pop()
+        self.history.append(path)
+        if len(self.history) > self.max_history:
+            self.history.pop(0)
+        self.cursor = len(self.history) - 1
+        self.current = path
+        return True
+
+    def back(self) -> str:
+        if self.cursor > 0:
+            self.cursor -= 1
+            self.current = self.history[self.cursor]
+        return self.current
+
+    def forward(self) -> str:
+        if self.cursor + 1 < len(self.history):
+            self.cursor += 1
+            self.current = self.history[self.cursor]
+        return self.current

@@ -1,30 +1,165 @@
 # Small opt-in progressive-enhancement runtimes.
 
 
-def web_enhancement_js(names: list[str]) -> str:
-    """Return only the runtimes requested and implemented by this package."""
-    if "partial-navigation" not in names and "realtime" not in names:
+def web_enhancement_js(names: list[str], realtime_url: str = "", debug_url: str = "") -> str:
+    """Return only the requested progressive-enhancement runtimes."""
+    partial = "partial-navigation" in names
+    animation = "animation" in names
+    drag_drop = "drag-drop" in names
+    optimistic = "optimistic-update" in names
+    tabs = "tabs" in names
+    virtual = "virtual-list" in names
+    state = "state" in names
+    realtime = "realtime" in names and realtime_url != ""
+    debug = False
+#if feature("ui-debug")
+    debug = "debug-inspector" in names
+#endif
+    keyboard = "keyboard" in names
+    dialog = "dialog" in names
+    network = "network-status" in names
+    upload = "upload" in names
+    errors = "error-boundary" in names
+    fragments = partial or optimistic or virtual
+    if not partial and not animation and not drag_drop and not optimistic and not realtime and not tabs and not virtual and not state and not debug and not keyboard and not dialog and not network and not upload and not errors:
         return ""
     js = "(function(){\"use strict\";"
-    if "partial-navigation" in names:
-        js = js + "document.documentElement.setAttribute(\"data-tigr-enhance-ready\",\"partial-navigation\");"
-        js = js + "document.addEventListener(\"click\",function(e){"
-        js = js + "var a=e.target.closest(\"a[data-tigr-partial]\");"
-        js = js + "if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;"
-        js = js + "e.preventDefault();fetch(a.href,{headers:{\"X-Tigr-Partial\":\"1\"}})"
-        js = js + ".then(function(r){return r.text()}).then(function(t){"
-        js = js + "var p=document.querySelector(a.getAttribute(\"data-tigr-partial\")||\"main\");"
-        js = js + "if(p)p.innerHTML=t;history.pushState({},\"\",a.href);})"
-        js = js + ".catch(function(){location.href=a.href});});"
-    if "realtime" in names:
-        js = js + "document.documentElement.setAttribute(\"data-tigr-enhance-ready\",\"realtime\");"
-        js = js + "(function(){var u=document.querySelector('meta[name=\\\"tigr-realtime-url\\\"]');"
-        js = js + "if(!u)return;var e=document.querySelector('meta[name=\\\"tigr-realtime-epoch\\\"]');"
-        js = js + "var s=document.querySelector('meta[name=\\\"tigr-realtime-since\\\"]');"
-        js = js + "var url=u.content,epoch=e?e.content:\"\",since=s?Number(s.content)||0:0;"
-        js = js + "function poll(){var q=url+'?epoch='+encodeURIComponent(epoch)+'&since='+since;"
-        js = js + "fetch(q,{credentials:'same-origin'}).then(function(r){if(!r.ok)throw Error(r.status);return r.json()})"
-        js = js + ".then(function(v){if(v.epoch)epoch=v.epoch;if(Number(v.revision)>since)since=Number(v.revision);"
-        js = js + "document.dispatchEvent(new CustomEvent('tigr-change',{detail:v}));poll();})"
-        js = js + ".catch(function(){setTimeout(poll,1000)});}poll();})();"
+    ready = []
+    if partial:
+        ready.append("partial-navigation")
+    if animation:
+        ready.append("animation")
+    if drag_drop:
+        ready.append("drag-drop")
+    if optimistic:
+        ready.append("optimistic-update")
+    if tabs:
+        ready.append("tabs")
+    if virtual:
+        ready.append("virtual-list")
+    if state:
+        ready.append("state")
+    if realtime:
+        ready.append("realtime")
+#if feature("ui-debug")
+    if debug:
+        ready.append("debug-inspector")
+#endif
+    if keyboard:
+        ready.append("keyboard")
+    if dialog:
+        ready.append("dialog")
+    if network:
+        ready.append("network-status")
+    if upload:
+        ready.append("upload")
+    if errors:
+        ready.append("error-boundary")
+    js = js + "document.documentElement.setAttribute(\"data-tigr-enhance-ready\",\"" + ",".join(ready) + "\");"
+    if fragments:
+        js = js + "window.__daomaiuiFragment=function(text){var d=(new DOMParser()).parseFromString(String(text||\"\"),\"text/html\");d.querySelectorAll(\"script,iframe,object,embed,base\").forEach(function(n){n.remove();});d.querySelectorAll(\"*\").forEach(function(n){for(var i=n.attributes.length-1;i>=0;i--){var a=n.attributes[i],k=a.name.toLowerCase(),v=a.value;if(k.indexOf(\"on\")===0||k===\"srcdoc\")n.removeAttribute(a.name);else if((k===\"href\"||k===\"src\"||k===\"action\"||k===\"formaction\"||k===\"xlink:href\")&&/^\\s*(?:java\\s*script|data|vbscript):/i.test(v))n.setAttribute(a.name,\"#\");}});var f=document.createDocumentFragment();while(d.body.firstChild)f.appendChild(d.body.firstChild);return f;};"
+    if partial:
+        js = js + "(function(){function navigate(url,push,target){var p=document.querySelector(target||\"main\"),oldX=window.scrollX||0,oldY=window.scrollY||0,active=document.activeElement,focusId=active&&(active.id||active.getAttribute(\"data-tigr-id\")||\"\");"
+        js = js + "if(typeof window.__daomaiuiBeforeNavigate===\"function\"&&window.__daomaiuiBeforeNavigate(url)===false)return;"
+        js = js + "document.documentElement.setAttribute(\"data-tigr-navigation\",\"loading\");fetch(url,{headers:{\"X-Tigr-Partial\":\"1\"}}).then(function(r){if(!r.ok)throw new Error(\"navigation \"+r.status);return r.text();}).then(function(t){"
+        js = js + "if(p){p.replaceChildren(window.__daomaiuiFragment(t));var f=focusId&&document.getElementById(focusId);if(f&&f.focus)f.focus();}if(push)history.pushState({tigr:1},\"\",url);window.scrollTo(oldX,oldY);document.documentElement.setAttribute(\"data-tigr-navigation\",\"ready\");document.dispatchEvent(new CustomEvent(\"tigr:navigate\",{detail:{url:url}}));}).catch(function(){document.documentElement.setAttribute(\"data-tigr-navigation\",\"error\");location.href=url;});}"
+        js = js + "document.addEventListener(\"click\",function(e){var a=e.target.closest(\"a[data-tigr-partial]\");if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();navigate(a.href,true,a.getAttribute(\"data-tigr-partial\")||\"main\");});"
+        js = js + "window.addEventListener(\"popstate\",function(){navigate(location.href,false,\"main\");});})();"
+    if animation:
+        js = js + "document.addEventListener(\"click\",function(e){var n=e.target.closest(\"[data-tigr-animate]\");"
+        js = js + "if(!n)return;n.classList.remove(\"tigr-animate-active\");void n.offsetWidth;n.classList.add(\"tigr-animate-active\");"
+        js = js + "if(n.animate&&!(window.matchMedia&&window.matchMedia(\"(prefers-reduced-motion: reduce)\").matches))"
+        js = js + "n.animate([{opacity:\".72\",transform:\"scale(.98)\"},{opacity:\"1\",transform:\"scale(1)\"}],{duration:180,easing:\"ease-out\"});});"
+    if drag_drop:
+        js = js + "window.__daomaiuiDragValue=\"\";"
+        js = js + "document.addEventListener(\"dragstart\",function(e){var n=e.target.closest(\"[data-tigr-drag]\");"
+        js = js + "if(n){window.__daomaiuiDragValue=n.getAttribute(\"data-tigr-drag\")||\"\";if(e.dataTransfer)e.dataTransfer.setData(\"text/plain\",window.__daomaiuiDragValue);}});"
+        js = js + "document.addEventListener(\"dragover\",function(e){var n=e.target.closest(\"[data-tigr-drop]\");"
+        js = js + "if(n)e.preventDefault();});"
+        js = js + "document.addEventListener(\"drop\",function(e){var n=e.target.closest(\"[data-tigr-drop]\");"
+        js = js + "if(!n)return;e.preventDefault();n.dispatchEvent(new CustomEvent(\"tigr:drop\",{bubbles:true,detail:{value:e.dataTransfer?e.dataTransfer.getData(\"text/plain\"):\"\",target:n.getAttribute(\"data-tigr-drop\")}}));});"
+        js = js + "document.addEventListener(\"keydown\",function(e){var d=e.target.closest(\"[data-tigr-drag]\"),z=e.target.closest(\"[data-tigr-drop]\");if((d||z)&&(e.key===\"Enter\"||e.key===\" \")){e.preventDefault();if(d){window.__daomaiuiDragValue=d.getAttribute(\"data-tigr-drag\")||\"\";d.dispatchEvent(new CustomEvent(\"tigr:dragstart\",{bubbles:true,detail:{value:window.__daomaiuiDragValue}}));}if(z)z.dispatchEvent(new CustomEvent(\"tigr:drop\",{bubbles:true,detail:{value:window.__daomaiuiDragValue,target:z.getAttribute(\"data-tigr-drop\")}}));}});"
+        js = js + "(function(){var pointer=null;document.addEventListener(\"pointerdown\",function(e){var d=e.target.closest(\"[data-tigr-drag]\");if(!d)return;pointer={id:e.pointerId,value:d.getAttribute(\"data-tigr-drag\")||\"\"};window.__daomaiuiDragValue=pointer.value;d.setPointerCapture&&d.setPointerCapture(e.pointerId);d.dispatchEvent(new CustomEvent(\"tigr:dragstart\",{bubbles:true,detail:{value:pointer.value,pointer:true}}));});"
+        js = js + "document.addEventListener(\"pointerup\",function(e){if(!pointer||pointer.id!==e.pointerId)return;var z=e.target.closest(\"[data-tigr-drop]\");if(z)z.dispatchEvent(new CustomEvent(\"tigr:drop\",{bubbles:true,detail:{value:pointer.value,target:z.getAttribute(\"data-tigr-drop\"),pointer:true}}));pointer=null;});document.addEventListener(\"pointercancel\",function(){pointer=null;});})();"
+    if optimistic:
+        js = js + "(function(){function submit(f){var p=document.querySelector(f.getAttribute(\"data-tigr-optimistic\")||\"main\"),old=p?p.cloneNode(true):null;f.setAttribute(\"aria-busy\",\"true\");document.documentElement.setAttribute(\"data-tigr-optimistic\",\"pending\");"
+        js = js + "fetch(f.action,{method:f.method||\"post\",body:new FormData(f),headers:{\"X-Tigr-Optimistic\":\"1\"}}).then(function(r){if(r.status===409){var c=new Error(\"conflict\");c.conflict=true;throw c;}if(!r.ok)throw new Error(\"optimistic \"+r.status);return r.text();}).then(function(t){if(p)p.replaceChildren(window.__daomaiuiFragment(t));f.removeAttribute(\"aria-busy\");document.documentElement.setAttribute(\"data-tigr-optimistic\",\"commit\");document.dispatchEvent(new CustomEvent(\"tigr:optimistic\",{detail:{state:\"commit\"}}));})"
+        js = js + ".catch(function(x){if(p){p.replaceChildren();if(old)while(old.firstChild)p.appendChild(old.firstChild);}f.removeAttribute(\"aria-busy\");document.documentElement.setAttribute(\"data-tigr-optimistic\",x.conflict?\"conflict\":\"rollback\");var b=document.querySelector(\"[data-tigr-retry='\"+(f.id||\"\")+\"']\");if(b)b.hidden=false;document.dispatchEvent(new CustomEvent(\"tigr:optimistic\",{detail:{state:x.conflict?\"conflict\":\"rollback\",retry:true}}));});}"
+        js = js + "document.addEventListener(\"submit\",function(e){var f=e.target.closest(\"form[data-tigr-optimistic]\");if(!f)return;e.preventDefault();submit(f);});document.addEventListener(\"click\",function(e){var b=e.target.closest(\"[data-tigr-retry]\");if(!b)return;var f=document.getElementById(b.getAttribute(\"data-tigr-retry\"));if(f)submit(f);});})();"
+    if tabs:
+        js = js + "function tigrActivateTab(b){var p=b.parentElement,a=p.querySelectorAll(\"[role=tab]\");for(var i=0;i<a.length;i++){var on=a[i]===b;a[i].setAttribute(\"aria-selected\",on?\"true\":\"false\");a[i].setAttribute(\"tabindex\",on?\"0\":\"-1\");var id=a[i].getAttribute(\"aria-controls\");if(id){var panel=document.getElementById(id);if(panel)panel.hidden=!on;}}b.focus();document.dispatchEvent(new CustomEvent(\"tigr:tab\",{detail:b.getAttribute(\"data-tigr-tab\")}));}"
+        js = js + "document.addEventListener(\"click\",function(e){var b=e.target.closest(\"[data-tigr-tab]\");if(b)tigrActivateTab(b);});"
+        js = js + "document.addEventListener(\"keydown\",function(e){var b=e.target.closest(\"[role=tab]\");if(!b)return;var a=Array.prototype.slice.call(b.parentElement.querySelectorAll(\"[role=tab]\"));var i=a.indexOf(b);if(e.key===\"ArrowRight\"||e.key===\"ArrowDown\"||e.key===\"ArrowLeft\"||e.key===\"ArrowUp\"){e.preventDefault();var d=(e.key===\"ArrowRight\"||e.key===\"ArrowDown\")?1:-1;tigrActivateTab(a[(i+d+a.length)%a.length]);}else if(e.key===\"Home\"){e.preventDefault();tigrActivateTab(a[0]);}else if(e.key===\"End\"){e.preventDefault();tigrActivateTab(a[a.length-1]);}});"
+    if keyboard:
+        js = js + "document.addEventListener(\"keydown\",function(e){var m=e.target.closest(\"[role=menu]\");if(!m)return;var a=Array.prototype.slice.call(m.querySelectorAll(\"[role=menuitem]\"));if(!a.length)return;var i=a.indexOf(document.activeElement);if(e.key===\"ArrowDown\"||e.key===\"ArrowUp\"){e.preventDefault();i=(i+(e.key===\"ArrowDown\"?1:-1)+a.length)%a.length;a[i].focus();}else if(e.key===\"Home\"){e.preventDefault();a[0].focus();}else if(e.key===\"End\"){e.preventDefault();a[a.length-1].focus();}});"
+    if dialog:
+        js = js + "(function(){var last=null;function focusable(d){return Array.prototype.slice.call(d.querySelectorAll(\"button,[href],input,select,textarea,[tabindex]:not([tabindex='-1'])\"));}function open(d){last=document.activeElement;var a=focusable(d);if(a.length)a[0].focus();}document.querySelectorAll(\"dialog[open]\").forEach(open);document.addEventListener(\"keydown\",function(e){var d=e.target.closest(\"dialog[open]\");if(!d)return;if(e.key===\"Escape\"){e.preventDefault();d.close();if(last&&last.focus)last.focus();document.dispatchEvent(new CustomEvent(\"tigr:dialog-close\",{detail:d.id||\"\"}));return;}if(e.key!==\"Tab\")return;var a=focusable(d);if(!a.length)return;var i=a.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();a[a.length-1].focus();}else if(!e.shiftKey&&i===a.length-1){e.preventDefault();a[0].focus();}});})();"
+    if network:
+        js = js + "(function(){function mark(){var online=typeof navigator===\"undefined\"||navigator.onLine!==false;document.documentElement.setAttribute(\"data-tigr-network\",online?\"online\":\"offline\");document.dispatchEvent(new CustomEvent(\"tigr:network\",{detail:{online:online}}));}window.addEventListener(\"online\",mark);window.addEventListener(\"offline\",mark);mark();})();"
+    if errors:
+        js = js + "(function(){function boundaries(){return document.querySelectorAll(\"[data-tigr-error-boundary]\");}function show(message){var text=String(message||\"Something went wrong\").slice(0,256),a=boundaries();for(var i=0;i<a.length;i++){var n=a[i],m=n.querySelector(\"[data-tigr-error-message]\");if(m)m.textContent=text;n.hidden=false;n.setAttribute(\"data-tigr-error-state\",\"error\");n.setAttribute(\"aria-hidden\",\"false\");}document.documentElement.setAttribute(\"data-tigr-error\",\"1\");document.dispatchEvent(new CustomEvent(\"tigr:error\",{detail:{message:text}}));}function retryState(){var offline=typeof navigator!==\"undefined\"&&navigator.onLine===false,a=document.querySelectorAll(\"[data-tigr-retry]\");for(var i=0;i<a.length;i++){a[i].disabled=offline;a[i].setAttribute(\"aria-disabled\",offline?\"true\":\"false\");}}window.addEventListener(\"error\",function(e){show(e.message||\"Unhandled error\");});window.addEventListener(\"unhandledrejection\",function(e){show(e.reason&&e.reason.message||\"Unhandled promise rejection\");});window.addEventListener(\"offline\",function(){retryState();show(\"You are offline. Reconnect and retry.\");});window.addEventListener(\"online\",function(){retryState();document.documentElement.setAttribute(\"data-tigr-error\",\"0\");});retryState();})();"
+    if upload:
+        js = js + "(function(){var active=null;function target(f){var s=f.getAttribute(\"data-tigr-upload\")||\"upload-status\";return document.getElementById(s)||document.querySelector(s);}"
+        js = js + "document.addEventListener(\"click\",function(e){var c=e.target.closest(\"[data-tigr-upload-cancel]\");if(c&&active){active.abort();active=null;}});"
+        js = js + "document.addEventListener(\"submit\",function(e){var f=e.target.closest(\"form[data-tigr-upload]\");if(!f)return;e.preventDefault();var p=target(f),x=new XMLHttpRequest();active=x;"
+        js = js + "if(p){p.value=0;p.textContent=\"0%\";}x.upload.onprogress=function(q){if(q.lengthComputable&&p){p.value=Math.round(q.loaded*100/q.total);p.textContent=p.value+\"%\";}};"
+        js = js + "x.onload=function(){active=null;if(p){p.value=100;p.textContent=x.status>=200&&x.status<300?\"100%\":\"Upload failed\";}document.dispatchEvent(new CustomEvent(\"tigr:upload\",{detail:{ok:x.status>=200&&x.status<300,status:x.status}}));};"
+        js = js + "x.onerror=function(){active=null;if(p)p.textContent=\"Upload failed\";document.dispatchEvent(new CustomEvent(\"tigr:upload\",{detail:{ok:false,status:0}}));};x.onabort=function(){active=null;if(p)p.textContent=\"Upload cancelled\";};x.open(f.method||\"post\",f.action);x.send(new FormData(f));});})();"
+    if animation:
+        js = js + "document.addEventListener(\"toggle\",function(e){var n=e.target.closest(\"[data-tigr-popover]\");if(n&&n.open&&n.animate&&!(window.matchMedia&&window.matchMedia(\"(prefers-reduced-motion: reduce)\").matches))n.animate([{opacity:0,transform:\"translateY(-4px)\"},{opacity:1,transform:\"translateY(0)\"}],{duration:140,easing:\"ease-out\"});});"
+    if virtual:
+        js = js + "document.querySelectorAll(\"[data-tigr-virtual]\").forEach(function(v){var h=parseInt(v.getAttribute(\"data-tigr-row-height\")||\"1\",10),source=Array.prototype.slice.call(v.children),cache=[],total=source.length,rendered={};"
+        js = js + "for(var i=0;i<source.length;i++)cache[i]=source[i].outerHTML;var spacer=document.createElement(\"div\");spacer.setAttribute(\"aria-hidden\",\"true\");spacer.style.height=(total*h)+\"px\";spacer.style.pointerEvents=\"none\";v.textContent=\"\";v.style.position=\"relative\";v.appendChild(spacer);"
+        js = js + "function draw(){var first=Math.max(0,Math.floor(v.scrollTop/h)-2),last=Math.min(total-1,Math.ceil((v.scrollTop+v.clientHeight)/h)+2);Object.keys(rendered).forEach(function(k){var ix=parseInt(k,10);if(ix<first||ix>last){if(rendered[k].parentNode)rendered[k].parentNode.removeChild(rendered[k]);delete rendered[k];}});"
+        js = js + "for(var i=first;i<=last;i++){if(rendered[i])continue;var frag=window.__daomaiuiFragment(cache[i]),n=frag.firstElementChild;if(!n)continue;n.style.position=\"absolute\";n.style.top=(i*h)+\"px\";n.style.left=\"0\";n.style.right=\"0\";n.setAttribute(\"aria-setsize\",String(total));n.setAttribute(\"aria-posinset\",String(i+1));v.appendChild(n);rendered[i]=n;}}"
+        js = js + "v.addEventListener(\"scroll\",draw,{passive:true});draw();});"
+    if state:
+        js = js + "(function(){var values={},listeners=[],revision=0,pending={},nextTx=1,MAX_KEYS=256,MAX_VALUE=4096,MAX_LISTENERS=128,MAX_PENDING=32;function clean(v){return String(v===undefined||v===null?\"\":v).slice(0,MAX_VALUE);}document.querySelectorAll(\"meta[name='tigr-state']\").forEach(function(m){if(Object.keys(values).length<MAX_KEYS)values[String(m.getAttribute(\"data-key\")||\"\").slice(0,128)]=clean(m.getAttribute(\"data-value\"));revision=Math.max(revision,parseInt(m.getAttribute(\"data-revision\")||\"0\",10)||0);});"
+        js = js + "window.__daomaiuiState={get:function(k){return values[k]||\"\";},set:function(k,v){k=String(k).slice(0,128);if(!(k in values)&&Object.keys(values).length>=MAX_KEYS)return \"\";values[k]=clean(v);listeners.forEach(function(f){f(k,values[k]);});document.dispatchEvent(new CustomEvent(\"tigr:state\",{detail:{key:k,value:values[k],revision:revision}}));return values[k];},apply:function(next,rev){if(!next)return false;if(typeof rev===\"number\"&&rev<=revision)return false;if(typeof rev===\"number\")revision=rev;Object.keys(next).forEach(function(k){this.set(k,next[k]);},this);return true;},begin:function(next){if(Object.keys(pending).length>=MAX_PENDING)return \"\";var id=String(nextTx++),old={};Object.keys(next||{}).forEach(function(k){old[k]=values[k];this.set(k,next[k]);},this);pending[id]=old;return id;},commit:function(id,rev){if(typeof rev===\"number\"&&rev>revision)revision=rev;delete pending[String(id)];return true;},rollback:function(id){var old=pending[String(id)];if(!old)return false;Object.keys(old).forEach(function(k){this.set(k,old[k]);},this);delete pending[String(id)];return true;},conflict:function(id,next,rev){this.rollback(id);return this.apply(next,rev);},revision:function(){return revision;},subscribe:function(f){if(typeof f!==\"function\"||listeners.length>=MAX_LISTENERS)return function(){};listeners.push(f);return function(){var i=listeners.indexOf(f);if(i>=0)listeners.splice(i,1);};},snapshot:function(){var out={};Object.keys(values).forEach(function(k){out[k]=values[k];});return out;},limits:function(){return {keys:MAX_KEYS,value:MAX_VALUE,listeners:MAX_LISTENERS,pending:MAX_PENDING};}};document.documentElement.setAttribute(\"data-tigr-state-ready\",\"1\");})();"
+    if realtime:
+        js = js + "(function(){var m=document.querySelector(\"meta[name='tigr-realtime']\");var u=m&&m.content;"
+        js = js + "if(!u||typeof WebSocket===\"undefined\")return;var retry=1000,queue=[],maxQueue=32,heartbeat=0,sequence=0;"
+        js = js + "function status(v,detail){document.documentElement.setAttribute(\"data-tigr-realtime\",v);document.dispatchEvent(new CustomEvent(\"tigr:realtime\",{detail:detail||{status:v}}));}"
+        js = js + "function flush(w){while(queue.length&&w.readyState===1&&w.bufferedAmount<65536)w.send(queue.shift());}"
+        js = js + "function send(w,value){var s=JSON.stringify(value);if(w.readyState===1&&w.bufferedAmount<65536)w.send(s);else{if(queue.length>=maxQueue)queue.shift();queue.push(s);status(\"backpressure\",{queued:queue.length});}}"
+        js = js + "function connect(){var w=new WebSocket(u);status(\"connecting\");"
+        js = js + "w.onopen=function(){retry=1000;status(\"open\");flush(w);heartbeat=setInterval(function(){if(w.readyState===1)send(w,{type:\"ping\",seq:++sequence});},15000);};"
+        js = js + "w.onmessage=function(e){if(typeof e.data===\"string\"&&e.data.length>65536){status(\"error\",{message:\"inbound message too large\"});w.close();return;}try{var q=JSON.parse(e.data);if(q&&q.type===\"pong\")return;if(q&&q.type===\"error\")status(\"error\",q);if(q&&q.type===\"state\"&&window.__daomaiuiState){if(q.key!==undefined){var one={};one[q.key]=q.value;window.__daomaiuiState.apply(one,q.revision);}if(q.values)window.__daomaiuiState.apply(q.values,q.revision);}}catch(x){status(\"error\",{message:x.message});}document.dispatchEvent(new CustomEvent(\"tigr:message\",{detail:e.data}));};"
+        js = js + "w.onerror=function(){status(\"error\");};w.onclose=function(){clearInterval(heartbeat);status(\"closed\");setTimeout(connect,retry);retry=Math.min(retry*2,10000);};}connect();})();"
+#if feature("ui-debug")
+    if debug:
+        js = js + "(function(){var ev=[];function record(e){if(ev.length>=128)ev.shift();var t=e.target;ev.push({type:e.type,target:t&&t.tagName?t.tagName.toLowerCase():\"\",id:t?(t.id||t.getAttribute(\"data-tigr-id\")||\"\"):\"\"});}"
+        js = js + "[\"click\",\"input\",\"change\",\"keydown\",\"pointerdown\",\"pointermove\",\"pointerup\"].forEach(function(k){document.addEventListener(k,record,true);});"
+        js = js + "function node(n){var r=n.getBoundingClientRect(),c=window.getComputedStyle(n),s=n.matches&&(n.matches(\"input[type=password],[data-sensitive]\")||n.closest(\"[data-sensitive]\")),v=!s&&\"value\" in n?String(n.value).slice(0,256):s?\"[REDACTED]\":\"\";return {id:n.id||n.getAttribute(\"data-tigr-id\")||\"\",kind:n.tagName.toLowerCase(),viewKind:n.getAttribute(\"data-tigr-view-kind\")||\"\",role:n.getAttribute(\"role\")||\"\",label:s?\"[REDACTED]\":(n.getAttribute(\"aria-label\")||\"\"),text:s?\"[REDACTED]\":(n.innerText||\"\").slice(0,256),x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height),visible:r.width>0&&r.height>0,style:{color:c.color,background:c.backgroundColor,radius:c.borderRadius,display:c.display,visibility:c.visibility},state:{disabled:!!n.disabled,checked:!!n.checked,value:v}};}"
+        js = js + "function tree(limit){limit=parseInt(limit||128,10);if(!isFinite(limit)||limit<1)limit=128;limit=Math.min(limit,256);var a=[],cut=false;function walk(n){if(!n||n.nodeType!==1||a.length>=limit){if(n&&n.nodeType===1&&a.length>=limit)cut=true;return;}a.push(node(n));for(var i=0;i<n.children.length;i++){if(a.length>=limit){cut=true;break;}walk(n.children[i]);}}walk(document.body);return {nodes:a,events:ev.slice(),truncated:cut};}"
+        js = js + "function axTree(limit){limit=parseInt(limit||128,10);if(!isFinite(limit)||limit<1)limit=128;limit=Math.min(limit,256);var a=[],cut=false;function walk(n){if(!n||n.nodeType!==1||a.length>=limit){if(n&&n.nodeType===1&&a.length>=limit)cut=true;return;}var r=node(n),role=r.role||({BUTTON:'button',A:'link',INPUT:'textbox',SELECT:'combobox',TEXTAREA:'textbox',IMG:'img',NAV:'navigation',MAIN:'main',DIALOG:'dialog'}[n.tagName]||'generic'),name=r.label||((n.innerText||n.textContent||'').trim().slice(0,256));a.push({id:r.id,role:role,name:name,disabled:!!n.disabled,checked:!!n.checked,selected:n.getAttribute('aria-selected')==='true',expanded:n.getAttribute('aria-expanded'),hidden:n.hidden||n.getAttribute('aria-hidden')==='true',controls:n.getAttribute('aria-controls')||'',level:n.getAttribute('aria-level')||''});for(var i=0;i<n.children.length;i++){if(a.length>=limit){cut=true;break;}walk(n.children[i]);}}walk(document.body);return {schema:'tigr-ui-accessibility/1',nodes:a,truncated:cut};}"
+        js = js + "function find(s){if(!s)return null;var n=null;try{n=document.querySelector(s);}catch(x){}return n||document.getElementById(s);}"
+        js = js + "window.__daomaiuiKey=function(s,k,c,a,ctrl,m,shift){var n=find(s);if(!n||typeof k!==\"string\"||k.length>64)return false;if(n.focus)n.focus();var o={key:k,code:typeof c===\"string\"?c:\"\",altKey:!!a,ctrlKey:!!ctrl,metaKey:!!m,shiftKey:!!shift,bubbles:true,cancelable:true};n.dispatchEvent(new KeyboardEvent(\"keydown\",o));n.dispatchEvent(new KeyboardEvent(\"keyup\",o));return true;};window.__daomaiuiTouch=function(s,x,y){var n=s?find(s):null;var px=Math.max(0,Math.min(32768,Number(x)||0)),py=Math.max(0,Math.min(32768,Number(y)||0));if(!n&&document.elementFromPoint)n=document.elementFromPoint(px,py);if(!n)return {applied:false};var r=n.getBoundingClientRect();if(s){px=Math.round(r.left+r.width/2);py=Math.round(r.top+r.height/2);}var o={bubbles:true,cancelable:true,clientX:px,clientY:py,pointerId:1,pointerType:\"touch\",isPrimary:true};try{n.dispatchEvent(new PointerEvent(\"pointerdown\",o));n.dispatchEvent(new PointerEvent(\"pointerup\",o));}catch(e){return {applied:false,error:\"pointer-events-unavailable\"};}return {applied:true,id:n.id||n.getAttribute(\"data-tigr-id\")||\"\",x:px,y:py};};window.__daomaiuiDrag=function(s,x1,y1,x2,y2,steps){var n=find(s),sx=Math.max(0,Math.min(32768,Number(x1)||0)),sy=Math.max(0,Math.min(32768,Number(y1)||0)),ex=Math.max(0,Math.min(32768,Number(x2)||0)),ey=Math.max(0,Math.min(32768,Number(y2)||0));if(!n&&document.elementFromPoint)n=document.elementFromPoint(sx,sy);if(!n)return {applied:false};steps=Math.max(1,Math.min(32,parseInt(steps||8,10)||8));try{n.dispatchEvent(new PointerEvent(\"pointerdown\",{bubbles:true,cancelable:true,clientX:sx,clientY:sy,pointerId:2,pointerType:\"mouse\",isPrimary:true,buttons:1}));for(var i=1;i<=steps;i++){var px=Math.round(sx+(ex-sx)*i/steps),py=Math.round(sy+(ey-sy)*i/steps),t=document.elementFromPoint(px,py)||n;t.dispatchEvent(new PointerEvent(\"pointermove\",{bubbles:true,cancelable:true,clientX:px,clientY:py,pointerId:2,pointerType:\"mouse\",isPrimary:true,buttons:1}));}var z=document.elementFromPoint(ex,ey)||n;z.dispatchEvent(new PointerEvent(\"pointerup\",{bubbles:true,cancelable:true,clientX:ex,clientY:ey,pointerId:2,pointerType:\"mouse\",isPrimary:true,buttons:0}));}catch(e){return {applied:false,error:\"pointer-events-unavailable\"};}return {applied:true,x:ex,y:ey,steps:steps};};"
+        js = js + "window.__daomaiuiStress=function(s,a,c,k,x,y){if(a!==\"click\"&&a!==\"key\"&&a!==\"touch\")return {applied:false,repeat:0,error:\"unsupported-action\"};c=Math.max(1,Math.min(1000,parseInt(c||1,10)||1));var n=find(s);if(!n)return {applied:false,repeat:0};var i=0;while(i<c){if(a===\"key\")window.__daomaiuiDebug.key(s,k||\"Enter\",k||\"Enter\");else if(a===\"touch\")window.__daomaiuiDebug.touch(s,x,y);else n.click();i+=1;}return {applied:true,repeat:c,action:a};};"
+        js = js + "window.__daomaiuiDebug={snapshot:function(limit){return tree(limit);},accessibility_tree:function(limit){return axTree(limit);},inspect_node:function(s){var n=find(s);return n?node(n):null;},screenshot:function(limit){return {schema:\"tigr-ui-screenshot/1\",kind:\"dom\",viewport:{width:window.innerWidth||0,height:window.innerHeight||0},dpr:window.devicePixelRatio||1,tree:tree(limit)};},pick:function(x,y){var a=document.elementsFromPoint(x,y);return a.length?node(a[0]):null;},click:function(s){var n=find(s);if(!n)return false;n.click();return true;},type:function(s,v){var n=find(s);if(!n||!(\"value\" in n))return false;n.value=String(v);n.dispatchEvent(new Event(\"input\",{bubbles:true}));n.dispatchEvent(new Event(\"change\",{bubbles:true}));return true;},scroll:function(s,x,y){var n=s?find(s):document.scrollingElement;if(!n)return false;if(n.scrollTo)n.scrollTo(x||0,y||0);else{n.scrollLeft=x||0;n.scrollTop=y||0;}return {x:n.scrollLeft||0,y:n.scrollTop||0};},highlight:function(s,b,w,r){var n=find(s);if(!n)return false;b=typeof b===\"string\"&&/^#[0-9a-fA-F]{3,8}$/.test(b)?b:\"#ff3b30\";w=Math.max(1,Math.min(16,parseInt(w||2,10)||2));r=Math.max(0,Math.min(64,parseInt(r||0,10)||0));n.setAttribute(\"data-tigr-debug-highlight\",\"1\");n.style.outline=w+\"px solid \"+b;n.style.outlineOffset=r+\"px\";return true;},clear_highlight:function(){document.querySelectorAll(\"[data-tigr-debug-highlight]\").forEach(function(n){n.style.outline=\"\";n.removeAttribute(\"data-tigr-debug-highlight\");});},events:ev};document.documentElement.setAttribute(\"data-tigr-debug-ready\",\"1\");})();"
+        js = js + "window.__daomaiuiDebug.key=window.__daomaiuiKey;window.__daomaiuiDebug.touch=window.__daomaiuiTouch;window.__daomaiuiDebug.drag=window.__daomaiuiDrag;window.__daomaiuiDebug.stress=window.__daomaiuiStress;delete window.__daomaiuiKey;delete window.__daomaiuiTouch;delete window.__daomaiuiDrag;delete window.__daomaiuiStress;"
+        js = js + "(function(){var oldSnapshot=window.__daomaiuiDebug.snapshot,oldInspect=window.__daomaiuiDebug.inspect_node,oldShot=window.__daomaiuiDebug.screenshot;function p(o,m){if(m===\"minimal\")return {id:o.id,kind:o.kind,viewKind:o.viewKind,role:o.role,label:o.label,text:o.text,visible:o.visible,state:o.state};if(m===\"design\")return {id:o.id,kind:o.kind,viewKind:o.viewKind,role:o.role,label:o.label,x:o.x,y:o.y,w:o.w,h:o.h,visible:o.visible,style:o.style,state:o.state};return o;}function q(limit,m){var r=oldSnapshot(limit);if(m===\"minimal\"||m===\"design\"){for(var i=0;i<r.nodes.length;i++)r.nodes[i]=p(r.nodes[i],m);if(m===\"minimal\")r.events=[];}return r;}window.__daomaiuiDebug.snapshot=function(limit,m){return q(limit,m);};window.__daomaiuiDebug.inspect_node=function(s,m){return p(oldInspect(s),m);};window.__daomaiuiDebug.screenshot=function(limit,m){var r=oldShot(limit);r.tree=q(limit,m);return r;};})();"
+        if debug_url != "":
+            js = js + "(function(){var m=document.querySelector(\"meta[name='tigr-debug-endpoint']\");var u=m&&m.content;"
+            js = js + "if(!u||typeof WebSocket===\"undefined\")return;var s=null,retry=250,timer=0,stopped=false,connecting=false;function connect(){if(stopped||connecting||(s&&s.readyState===1))return;connecting=true;s=new WebSocket(u);s.onopen=function(){connecting=false;retry=250;document.documentElement.setAttribute(\"data-tigr-debug-bridge\",\"open\");};"
+            js = js + "s.onclose=function(){connecting=false;document.documentElement.setAttribute(\"data-tigr-debug-bridge\",\"closed\");if(!stopped){clearTimeout(timer);timer=setTimeout(connect,retry);retry=Math.min(retry*2,5000);}};s.onerror=function(){};"
+            js = js + "s.onmessage=function(e){try{if(typeof e.data!==\"string\"||e.data.length>65536){s.close();return;}var q=JSON.parse(e.data),a=q.arguments||q.params||{},r=null;"
+            js = js + "if(q.tool===\"ui.inspect_tree\")r=window.__daomaiuiDebug.snapshot(a.max_nodes,a.profile||\"debug\");"
+            js = js + "else if(q.tool===\"ui.accessibility_tree\")r=window.__daomaiuiDebug.accessibility_tree(a.max_nodes);"
+            js = js + "else if(q.tool===\"ui.screenshot\")r=window.__daomaiuiDebug.screenshot(a.max_nodes,a.profile||\"debug\");"
+            js = js + "else if(q.tool===\"ui.inspect_node\")r=window.__daomaiuiDebug.inspect_node(a.selector||a.id||\"\",a.profile||\"debug\");"
+            js = js + "else if(q.tool===\"ui.pick\")r=window.__daomaiuiDebug.pick(a.x||0,a.y||0);"
+            js = js + "else if(q.tool===\"ui.click\")r={applied:window.__daomaiuiDebug.click(a.selector||a.id||\"\")};"
+            js = js + "else if(q.tool===\"ui.type\")r={applied:window.__daomaiuiDebug.type(a.selector||a.id||\"\",a.value||\"\")};"
+            js = js + "else if(q.tool===\"ui.key\")r={applied:window.__daomaiuiDebug.key(a.selector||a.id||\"\",a.key||\"\",a.code||\"\",a.altKey,a.ctrlKey,a.metaKey,a.shiftKey)};"
+            js = js + "else if(q.tool===\"ui.touch\")r=window.__daomaiuiDebug.touch(a.selector||a.id||\"\",a.x,a.y);"
+            js = js + "else if(q.tool===\"ui.drag\")r=window.__daomaiuiDebug.drag(a.selector||a.id||\"\",a.x1,a.y1,a.x2,a.y2,a.steps);"
+            js = js + "else if(q.tool===\"ui.wait\"){var waitMs=Math.max(0,Math.min(5000,parseInt(a.ms||0,10)||0));setTimeout(function(){try{s.send(JSON.stringify({id:q.id||null,ok:true,tool:q.tool,result:{applied:true,ms:waitMs}}));}catch(x){}},waitMs);return;}"
+            js = js + "else if(q.tool===\"ui.stress\")r=window.__daomaiuiDebug.stress(a.selector||a.id||\"\",a.action||\"click\",a.repeat,a.key,a.x,a.y);"
+            js = js + "else if(q.tool===\"ui.scroll\")r=window.__daomaiuiDebug.scroll(a.selector||a.id||\"\",a.x||0,a.y||0);"
+            js = js + "else if(q.tool===\"ui.highlight\")r={applied:window.__daomaiuiDebug.highlight(a.selector||a.id||\"\",a.border,a.width,a.radius)};"
+            js = js + "else if(q.tool===\"ui.clear_highlight\")r={applied:window.__daomaiuiDebug.clear_highlight()};"
+            js = js + "else if(q.tool===\"ui.watch_events\")r={events:window.__daomaiuiDebug.snapshot(2048).events};"
+            js = js + "else throw new Error(\"unsupported tool\");s.send(JSON.stringify({id:q.id||null,ok:true,tool:q.tool,result:r}));}catch(x){s.send(JSON.stringify({id:null,ok:false,error:{code:4,message:x.message}}));}};};window.addEventListener(\"pagehide\",function(){stopped=true;clearTimeout(timer);if(s)s.close();});connect();})();"
+#endif
     return js + "})();\n"

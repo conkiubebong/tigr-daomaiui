@@ -1,13 +1,14 @@
 # Debug inspector (opt-in)
 
-Lets an outside tool inspect and drive a running app through bounded semantic
-actions. It is compiled into your program only when you import it, and needs
-`tigr_net` (the MCP server also needs `tigr_json`).
+Lets an outside tool read the widgets and visible text of a running app. It is
+read only. It is compiled into your program only when you import it, and needs
+`tigr_net`; the MCP server and browser bridge also need `tigr_json`, while the
+browser bridge additionally uses `tigr_sha256` and `tigr_base64`.
 
 ```mermaid
 flowchart LR
-    A[Your app: UiDebugServer] -- "snapshot / pick / events / action" --> B[curl or a script]
-    A -- "semantic MCP tools" --> C[daomaiui-mcp.exe]
+    A[Your app: UiDebugServer] -- "GET /snapshot (127.0.0.1)" --> B[curl or a script]
+    A -- "GET /snapshot (127.0.0.1)" --> C[daomaiui-mcp.exe]
     C -- "stdio (MCP)" --> D[MCP client]
 ```
 
@@ -54,16 +55,11 @@ curl -H "Authorization: Bearer my-token" http://127.0.0.1:8765/snapshot
 | Path | Answer |
 | --- | --- |
 | `/snapshot` | the screen as JSON |
-| `/events` | the current bounded input/event trace |
-| `/pick?x=&y=` | the top-most hit node at a device-pixel coordinate |
-| `/action` | authenticated `POST` that queues one bounded semantic action |
 | `/health` | `{"ok":true}` |
 
-The server listens on `127.0.0.1` only and rejects other `Host` headers (403).
-Snapshot, event and pick reads use the optional token; `/action` always requires
-one. The action queue is bounded and returns `429` when full. The application
-must call `take_action()` and decide which actions are meaningful; the debug
-server never injects arbitrary mouse or keyboard events.
+The server listens on `127.0.0.1` only and rejects other `Host` headers (403),
+a wrong token (401) and methods other than GET (405). Without a token, any
+program on the same computer can read the screen.
 
 ## The snapshot
 
@@ -108,9 +104,10 @@ daomai build modules/tigr_daomaiui/daomaiui/debug/mcp/main.tg --release -o daoma
 {"mcpServers": {"daomaiui": {"command": "daomaiui-mcp.exe", "args": ["8765", "my-token"]}}}
 ```
 
-The current stdio MCP server exposes the snapshot inspector tool. The HTTP
-inspector additionally exposes pick, event trace and bounded semantic actions;
-MCP action-tool parity is a follow-up once its JSON-RPC schema is finalized.
+It offers the read-only tools `ui.inspect_tree`, its legacy `ui_snapshot` alias,
+and `ui.accessibility_tree`. The Web bridge additionally exposes bounded
+`ui.key`, `ui.touch` and bounded `ui.stress` actions, together with
+click/type/scroll/highlight replay. Stress repeat counts are capped at 1000.
 The arguments are the port and the token of the app.
 
 API: [debug](api/debug.md).

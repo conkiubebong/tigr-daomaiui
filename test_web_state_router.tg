@@ -1,0 +1,37 @@
+from daomaiui.web import WebStateStore, WebRouter
+
+
+state = WebStateStore()
+assert state.get("name", "empty") == "empty", "state fallback failed"
+revision = state.begin_optimistic("name", "Ada")
+assert state.get("name") == "Ada" and state.pending, "optimistic set failed"
+assert state.rollback(revision) and state.get("name") == "", "optimistic rollback failed"
+revision = state.begin_optimistic("name", "Grace")
+assert state.commit(revision) and state.get("name") == "Grace", "optimistic commit failed"
+long_value = ""
+i = 0
+while i < 5000:
+    long_value = long_value + "x"
+    i += 1
+state.set("long", long_value)
+assert len(state.get("long")) == 4096, "state value budget failed"
+i = 0
+while i < 300:
+    state.set("key-" + str(i), "v")
+    i += 1
+assert len(state.keys) <= 256, "state key budget failed"
+
+router = WebRouter("/")
+router.add("/", "home")
+router.add("/users", "users")
+assert router.navigate("/users") and router.match(router.current) == "users", "route failed"
+assert router.back() == "/" and router.forward() == "/users", "history failed"
+assert not router.navigate("/missing"), "unknown route accepted"
+bounded = WebRouter("/", 3, 2)
+bounded.add("/a", "a")
+bounded.add("/b", "b")
+bounded.add("/c", "c")
+assert bounded.match("/c") == "" and len(bounded.paths) == 2, "route budget failed"
+assert bounded.navigate("/a") and bounded.navigate("/b") and bounded.navigate("/a")
+assert len(bounded.history) <= 3, "history budget failed"
+print("ALL WEB STATE ROUTER CHECKS PASSED")

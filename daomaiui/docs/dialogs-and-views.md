@@ -60,3 +60,21 @@ ui.end_frame()
 
 Trees, lists, column views and property grids follow the same
 begin / next / end pattern ([views](api/views.md)).
+
+## Shared native/Web views
+
+The semantic view tree can be rendered by either backend. Set portable style
+tokens once before rendering; colours use CSS hex syntax and dimensions are
+points in native mode or pixels in the server-rendered Web fallback:
+
+```tigr
+from daomaiui import view_style
+
+view_style(card, color="#fff", background="#20304a", radius=8, border=1, padding=12,
+           font_size=14, font_weight=600)
+```
+
+The Web renderer emits a sanitized inline style. The native renderer maps the
+same tokens temporarily onto `UiStyle` and restores the caller's style after
+the node subtree. Backend-specific effects remain available through the normal
+Web stylesheet or native style-sheet APIs.

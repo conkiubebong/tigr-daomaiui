@@ -1,0 +1,13 @@
+from daomaiui.web.bridge import WEB_BRIDGE_MAX_FRAME, WEB_BRIDGE_MAX_REQUESTS, WEB_BRIDGE_TIMEOUT_MS, web_bridge_frame
+
+
+frame = web_bridge_frame("{\"tool\":\"ui.inspect_tree\"}")
+assert int(frame[0]) == 0x81, "WebSocket text opcode missing"
+assert int(frame[1]) == len("{\"tool\":\"ui.inspect_tree\"}"), "short frame length mismatch"
+assert len(frame) == len("{\"tool\":\"ui.inspect_tree\"}") + 2, "short frame size mismatch"
+large = web_bridge_frame("x" * 126)
+assert int(large[1]) == 126 and int(large[2]) == 0 and int(large[3]) == 126, "extended frame missing"
+assert len(large) == 130, "extended frame size mismatch"
+assert WEB_BRIDGE_MAX_FRAME == 65536, "bridge frame bound changed"
+assert WEB_BRIDGE_MAX_REQUESTS == 1000 and WEB_BRIDGE_TIMEOUT_MS == 5000, "bridge reliability bounds changed"
+print("ALL WEB BRIDGE CHECKS PASSED")

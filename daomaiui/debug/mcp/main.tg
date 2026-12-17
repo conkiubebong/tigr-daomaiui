@@ -1,4 +1,4 @@
-"""MCP stdio server: exposes a running app's `UiDebugServer` as the tool `ui_snapshot`.
+"""MCP stdio server: exposes a running app's `UiDebugServer` as snapshot tools.
 
     daomaiui-mcp [port] [token]
 
@@ -14,15 +14,15 @@ from daomaiui.debug.snapshot import dui_debug_json_str
 _FRAME_LIMIT = 65536
 _REPLY_LIMIT = 4194304
 
-_TOOLS = '{"tools":[{"name":"ui_snapshot","description":"Read the widgets and visible text of the running DaoMaiUI app.",' + '"inputSchema":{"type":"object","properties":{},"additionalProperties":false},"annotations":{"readOnlyHint":true}}]}'
+_TOOLS = '{"tools":[{"name":"ui.inspect_tree","description":"Inspect the bounded native UI tree.","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":true}},{"name":"ui_snapshot","description":"Legacy alias for ui.inspect_tree.","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":true}},{"name":"ui.accessibility_tree","description":"Read bounded native roles, names and states.","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":true}}]}'
 
 
-def _fetch(port: str, token: str) -> str:
+def _fetch(port: str, token: str, endpoint: str = "/snapshot") -> str:
     conn = dial("127.0.0.1:" + port, 2000)
     if conn.err != 0:
         raise OSError("no app is listening on 127.0.0.1:" + port)
     conn.set_deadline(5000)
-    head = "GET /snapshot HTTP/1.1\r\nHost: 127.0.0.1:" + port + "\r\n"
+    head = "GET " + endpoint + " HTTP/1.1\r\nHost: 127.0.0.1:" + port + "\r\n"
     if token != "":
         head += "Authorization: Bearer " + token + "\r\n"
     conn.write_text(head + "\r\n")
@@ -78,10 +78,11 @@ def _handle(line: str, port: str, token: str) -> str:
         return _result(ident, _TOOLS)
     if method == "tools/call":
         params = parse_object(request.raw("params", "{}"))
-        if params.text("name", "") != "ui_snapshot":
+        name = params.text("name", "")
+        if name != "ui.inspect_tree" and name != "ui_snapshot" and name != "ui.accessibility_tree":
             return _error(ident, -32602, "unknown tool")
         try:
-            text = _fetch(port, token)
+            text = _fetch(port, token, "/accessibility-tree" if name == "ui.accessibility_tree" else "/snapshot")
             return _result(ident, '{"content":[{"type":"text","text":' + dui_debug_json_str(text) + "}]}")
         except OSError as error:
             return _result(ident, '{"content":[{"type":"text","text":' + dui_debug_json_str(str(error)) + '}],"isError":true}')

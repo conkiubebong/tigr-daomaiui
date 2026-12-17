@@ -1,0 +1,17 @@
+from daomaiui import Ui, UiInput
+from daomaiui.debug.snapshot import dui_debug_accessibility_tree
+
+inp = UiInput()
+inp.screen_w = 320
+inp.screen_h = 200
+ui = Ui()
+ui.inspect = True
+ui.begin_frame(inp)
+ui.button("Save")
+ui.checkbox("Enabled", True)
+ui.end_frame()
+result = dui_debug_accessibility_tree(ui, 1)
+assert result.find('"schema":"tigr-ui-accessibility/1"') >= 0, "accessibility schema missing"
+assert result.find('"role":"button"') >= 0, "native button role missing"
+assert result.find('"truncated":true') >= 0, "native accessibility bound missing"
+print("NATIVE MODULE ACCESSIBILITY PASSED")

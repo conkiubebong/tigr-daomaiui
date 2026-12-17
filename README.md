@@ -10,11 +10,26 @@ out, handles input and draws.
 - Layout containers: rows, columns, grids, splitters, tabs, docks, menus, tool bars.
 - Dialogs and item views: message boxes, file and colour pickers, tables, trees, lists.
 - Style sheets, effects and animation.
+- Zero-JS CSS keyframes/transitions with reduced-motion fallback through
+  `WebDocument.keyframes(...)` and `WebDocument.motion(...)`.
 - Own text engine with multi-font fallback and the Lucide icon font.
 - A software renderer (headless) and a Win32 window back end.
-- A zero-JavaScript-by-default semantic Web renderer (`WebDocument`) for
-  server HTML/CSS and shared native/Web view trees.
 - An opt-in [debug inspector](daomaiui/docs/debug-inspector.md) that lets outside tools read the screen.
+- Native and Web MCP replay tools for bounded inspect, accessibility, keyboard,
+  touch, drag, wait and stress testing; all debug transport is opt-in.
+- A Web renderer with zero-JS HTML fallback, shared native/Web view nodes,
+  accessible popover/menu/toast primitives, opt-in realtime state sync and the
+  `daomai bridge-mcp-web` browser-debug bridge.
+- Semantic Web primitives for date/time, lists, images, canvas fallbacks and
+  escaped rich text, plus shared flex/grid/container-query style helpers.
+- Shared semantic views can carry portable colour, background, radius, border,
+  padding and typography tokens through `view_style(...)`; the same node tree
+  renders on native and Web.
+- Explicit density/typography theme tokens and application-owned `@font-face`
+  declarations remain available without JavaScript.
+- A runnable end-to-end example is in
+  [`examples/web_mcp_project`](examples/web_mcp_project/README.md); it uses
+  `daomai web-dev` and `daomai bridge-mcp-web` without Node.js.
 
 ## Install
 
@@ -32,16 +47,35 @@ optional parts do:
 | `daomaiui.render.images_png` | `tigr_image` |
 | `daomaiui.debug.server` | `tigr_net` |
 | the MCP server `daomaiui/debug/mcp/main.tg` | `tigr_net`, `tigr_json` |
+| the Web MCP bridge `daomaiui/debug/mcp/web_bridge.tg` | `tigr_net`, `tigr_sha256`, `tigr_base64`, `tigr_json` |
 
-The Web server renderer is imported from `daomaiui.web.server` (or the public
-facade). It emits semantic HTML/CSS and keeps ordinary links/forms usable when
-scripting is disabled. Realtime browser behavior still requires an explicitly
-enabled enhancement or the WASM browser host.
+The Web MCP bridge is Tigr-native; Node.js is not required. The CLI resolves
+the installed `tigr_daomaiui` and its optional transport dependencies through
+the normal module roots, so it also works outside a source checkout. It accepts an
+optional bearer token. Without one it remains loopback-only and accepts only
+localhost/127.0.0.1/[::1] browser Origins; pass an exact `ORIGIN` allowlist with
+`daomai bridge-mcp-web [PORT] [TOKEN] [ORIGIN]`. Node-based fixtures, when
+present, are interoperability tests only. Web pages can use
+`error_boundary(...)` with `enhance("error-boundary")` to retain an alert and
+ordinary retry link without JavaScript while reporting uncaught browser errors
+and offline retry state when enhancement is enabled.
 
-See [the web boundary contract](daomaiui/docs/web-boundary.md): Tigr owns the
-router's state and rendering, while a deliberately small browser host remains
-necessary for DOM, events, fetch and WebSocket integration. The MCP inspector is
-debug-only and is not a production browser transport.
+Web bundles can include local flat assets with `page.asset_file(...)`. The
+manifest records deployment files, capability diagnostics, byte sizes and optional SHA-256 integrity;
+external icon/font URLs remain application-owned and are never copied blindly.
+Enhanced bundles additionally include a deterministic `*.js.map` runtime source
+identity and list it in the manifest; `web-hash` covers that map too.
+
+For local iteration, `daomai web-dev [DIRECTORY] [PORT] [--no-reload]` starts
+the Tigr-native loopback server (default port `4173`). It serves emitted Web
+assets, exposes bounded `/__tigr_dev/diagnostics.json` and `/__tigr_dev/version`
+endpoints, and injects a polling reload hook only when reload is enabled. This
+development command is not imported by production asset emission and requires
+no Node runtime.
+The native read-only MCP server exposes standard `ui.inspect_tree` (with the
+legacy `ui_snapshot` alias) and `ui.accessibility_tree` through
+`/snapshot` and `/accessibility-tree`, using the same contracts as the Web
+inspector.
 
 ## Quick start
 

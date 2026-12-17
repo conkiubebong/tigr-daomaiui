@@ -12,6 +12,10 @@ else:
     style.color = "#fff"
     style.background = "#4f6bff"
     page.style(".primary", style)
+    contrast_text = WebStyle(".contrast-text")
+    contrast_text.color = "#172033"
+    contrast_text.background = "#ffffff"
+    page.style(".contrast-text", contrast_text)
     page.icon("/icons/app.svg", "image/svg+xml", "any")
     page.font_face("Tigr Sans", "/fonts/tigr.woff2", 500)
     local_source = output + "/source-icon.svg"

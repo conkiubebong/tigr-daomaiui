@@ -104,6 +104,9 @@ non-browser MCP clients without an Origin header; when omitted the bridge
 accepts only `http://localhost`, `http://127.0.0.1` or `[::1]` browser origins
 with an optional numeric port. Supplying `ORIGIN`
 enables an exact origin allowlist (for example `http://127.0.0.1:8080`). Use a
+new WebSocket session after a browser disconnect; the bridge resets the
+bounded request budget per session and accepts the next stdio command through
+the reconnect path.
 token for shared development machines and CI.
 For least privilege, use a scoped policy such as
 `inspect=tree-secret;capture=shot-secret;interact=input-secret;stress=load-secret`.

@@ -346,8 +346,31 @@ class WebMcpBridge:
         self.conn.set_deadline(WEB_BRIDGE_TIMEOUT_MS)
         frame = web_bridge_frame(command)
         if self.conn.write(frame, 0, len(frame)) < 0:
+            # A browser can close immediately after its last response. The
+            # next stdio command must be allowed to establish a fresh session
+            # instead of being lost on the stale connection handle.
             self.conn.close()
-            return ""
+            if not self.accept():
+                return ""
+            self.conn.set_deadline(WEB_BRIDGE_TIMEOUT_MS)
+            if self.conn.write(frame, 0, len(frame)) < 0:
+                self.conn.close()
+                return ""
         response = self._read_frame()
         self.requests += 1
+        if response == "":
+            self.conn.close()
+            # The peer may have disconnected between sessions while the
+            # stale socket still looked writable. Rebind the current stdio
+            # command to the next browser handshake instead of dropping it.
+            if not self.accept():
+                return ""
+            self.conn.set_deadline(WEB_BRIDGE_TIMEOUT_MS)
+            if self.conn.write(frame, 0, len(frame)) < 0:
+                self.conn.close()
+                return ""
+            response = self._read_frame()
+            self.requests += 1
+            if response == "":
+                self.conn.close()
         return response

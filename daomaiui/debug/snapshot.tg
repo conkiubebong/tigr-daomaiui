@@ -3,7 +3,7 @@
 Only imported when a program asks for it: the core does not depend on it."""
 
 from daomaiui.core.context import Ui, DUI_SENSE_CLICK, DUI_SENSE_DRAG, DUI_SENSE_FOCUS
-from daomaiui.core.types import DUI_CMD_CLIP, DUI_CMD_TEXT
+from daomaiui.core.types import DUI_CMD_CLIP, DUI_CMD_TEXT, DUI_CMD_TEXT_FX
 
 
 def dui_debug_json_str(s: str) -> str:
@@ -64,11 +64,13 @@ def dui_debug_snapshot(ui: Ui) -> str:
             cy = y
             cw = w
             ch = h
-        elif kind == DUI_CMD_TEXT:
-            if x < cx + cw and y < cy + ch and x + w > cx and y + h > cy:
+        elif kind == DUI_CMD_TEXT or kind == DUI_CMD_TEXT_FX:
+            rx = (x + 128) // 256 if kind == DUI_CMD_TEXT_FX else x
+            ry = (y + 128) // 256 if kind == DUI_CMD_TEXT_FX else y
+            if rx < cx + cw and ry < cy + ch and rx + w > cx and ry + h > cy:
                 runs.append(ui.draw.cmds[i + 6])
-                runs.append(x)
-                runs.append(y)
+                runs.append(rx)
+                runs.append(ry)
                 runs.append(w)
                 runs.append(h)
         i += 8

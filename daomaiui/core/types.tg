@@ -194,6 +194,8 @@ DUI_TEXT_BOOST_COVERAGE = 1 << 38  # above the fractional size bits in a font ha
 DUI_CMD_TEXT = 4     # x,y = top-left of the run; w,h = its measured size;
                      #   color; p1=index into UiDrawList.strs; p2=font handle plus coverage flag
                      #   (see dui_text: for the built-in font, the pixel scale)
+DUI_CMD_TEXT_FX = 14 # x,y = top-left in 24.8 fixed point; w,h remain pixel bounds;
+                     #   used only when a caller must preserve a fractional text origin.
 DUI_CMD_IMAGE = 5    # [ONO-0407] x,y,w,h = destination box in 24.8; color = tint
                      #   (0xFFFFFFFF none; its alpha is the opacity); p1 = ext block
                      #   [id, version, sx, sy, sw, sh, tl, tr, br, bl, sampling]
@@ -424,6 +426,13 @@ class UiDrawList:
         if self.text_coverage_boost and font >= 65536:
             font = font | DUI_TEXT_BOOST_COVERAGE
         self.push(DUI_CMD_TEXT, x, y, w, h, color, len(self.strs) - 1, font)
+
+    def text_fx(self, x: int, y: int, w: int, h: int, color: int, s: str, font: int):
+        """Text with a 24.8 fixed-point origin; bounds stay in pixels for culling."""
+        self.strs.append(s)
+        if self.text_coverage_boost and font >= 65536:
+            font = font | DUI_TEXT_BOOST_COVERAGE
+        self.push(DUI_CMD_TEXT_FX, x, y, w, h, color, len(self.strs) - 1, font)
 
     def image(self, x: int, y: int, w: int, h: int, tint: int, image: int):
         """The whole of image `image` stretched over the PIXEL rectangle

@@ -1,0 +1,48 @@
+"""Smoke the opt-in 24.8 text-origin command and damaged render path."""
+
+from daomaiui.core.context import Ui
+from daomaiui.core.types import UiInput, DUI_CMD_TEXT_FX
+from daomaiui.render.damage import UiRepaint
+from daomaiui.render.images import UiImages
+from daomaiui.render.raster import UiFramebuffer, dui_render
+from daomaiui.text.font_registry import dui_fonts_load_bytes
+from daomaiui.text.font_size import dui_font_resize_64
+from daomaiui.text.labels import dui_font_handle
+from daomaiui.theme.viewphone import dui_viewphone_light
+from tests.demo.test_font import dui_ttf_test_font_bytes
+
+
+def main():
+    fid = dui_fonts_load_bytes(dui_ttf_test_font_bytes())
+    font = dui_font_resize_64(dui_font_handle(fid, 13), 13 * 64)
+    ui = Ui()
+    inp = UiInput()
+    inp.screen_w = 96
+    inp.screen_h = 32
+    ui.style = dui_viewphone_light()
+    ui.begin_frame(inp)
+    ui.paint_text_fx(8 * 256 + 160, 8 * 256 + 96, "ABC", font, 0xFFFFFFFF)
+    ui.end_frame()
+    found = False
+    at = 0
+    while at < len(ui.draw.cmds):
+        if ui.draw.cmds[at] == DUI_CMD_TEXT_FX:
+            found = True
+            break
+        at += 8
+    assert found, "fractional text uses its dedicated command"
+    full = UiFramebuffer()
+    full.resize(96, 32)
+    dui_render(full, ui.draw)
+    assert full.skipped == 0, "fractional text is rendered"
+    rep = UiRepaint()
+    images = UiImages()
+    assert rep.prepare(ui.draw, images, 96, 32)
+    damaged = UiFramebuffer()
+    rep.render(damaged, ui.draw, images, 96, 32)
+    for i in range(len(full.pix)):
+        assert damaged.pix[i] == full.pix[i], "damaged fractional render matches full render"
+    print("fractional text origin and damage path passed")
+
+
+main()

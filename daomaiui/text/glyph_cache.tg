@@ -657,7 +657,7 @@ def dui_glyph_draw_text(fc: DuiFace, pix: list[int], pw: int, ph: int, cx0: int,
     return _dui_glyph_draw_text_64(fc, pix, pw, ph, cx0, cy0, cx1, cy1, x, baseline, s, _dui_font_clamp_64(px * 64), color)
 
 
-def _dui_glyph_draw_text_64(fc: DuiFace, pix: list[int], pw: int, ph: int, cx0: int, cy0: int, cx1: int, cy1: int, x: int, baseline: int, s: str, size_64: int, color: int, boost_coverage: bool = False) -> int:
+def _dui_glyph_draw_text_64(fc: DuiFace, pix: list[int], pw: int, ph: int, cx0: int, cy0: int, cx1: int, cy1: int, x: int, baseline: int, s: str, size_64: int, color: int, boost_coverage: bool = False, origin_quarter: int = 0) -> int:
     if fc.font.err != TTF_OK:
         return 0
     if cx0 < 0:
@@ -679,7 +679,7 @@ def _dui_glyph_draw_text_64(fc: DuiFace, pix: list[int], pw: int, ph: int, cx0: 
         cp = ord(ch)
         # Whole-pixel placement for ideographs and kana keeps large text
         # repertoires from filling the cache with four copies of each glyph.
-        quarter_x = (pen + 8) >> 4
+        quarter_x = origin_quarter + ((pen + 8) >> 4)
         if (0x3040 <= cp and cp <= 0x30FF) or (0x3400 <= cp and cp <= 0x4DBF) or (0x4E00 <= cp and cp <= 0x9FFF) or (0x2B740 <= cp and cp <= 0x2B81F):
             quarter_x = ((pen + 32) >> 6) * 4
         e = _dui_glyph_get_64(fc, g, size_64, quarter_x & 3)

@@ -30,7 +30,7 @@
 # a second framebuffer and compared pixel by pixel; `mismatch_px` and
 # `bad_frames` count the differences (both must stay 0).
 
-from daomaiui.core.types import UiDrawList, DUI_CMD_STRIDE, DUI_CMD_CLIP, DUI_CMD_RECT, DUI_CMD_LINE, DUI_CMD_TEXT, DUI_CMD_IMAGE, DUI_CMD_RRECT, DUI_CMD_RRECT_STROKE, DUI_CMD_SHADOW, DUI_CMD_ELLIPSE, DUI_CMD_ARC, DUI_CMD_SWEEP, DUI_CMD_PATH
+from daomaiui.core.types import UiDrawList, DUI_CMD_STRIDE, DUI_CMD_CLIP, DUI_CMD_RECT, DUI_CMD_LINE, DUI_CMD_TEXT, DUI_CMD_TEXT_FX, DUI_CMD_IMAGE, DUI_CMD_RRECT, DUI_CMD_RRECT_STROKE, DUI_CMD_SHADOW, DUI_CMD_ELLIPSE, DUI_CMD_ARC, DUI_CMD_SWEEP, DUI_CMD_PATH
 from daomaiui.render.raster import UiFramebuffer, DuiBox, dui_cmd_bounds, dui_render_images, dui_render_region
 from daomaiui.render.images import UiImages, DUI_IMG_EXT
 # --- ONO-0444: commands under a transform (DESIGN.md 3.13) ---
@@ -209,7 +209,7 @@ def dui_seq_build(s: DuiDrawSeq, draw: UiDrawList, sw: int, sh: int):
                         s.keys.append(draw.ext[xf + k])
                         k += 1
                 st = ""
-                if kind == DUI_CMD_TEXT:
+                if kind == DUI_CMD_TEXT or kind == DUI_CMD_TEXT_FX:
                     s.keys.append(p2)
                     st = draw.strs[p1]
                 elif kind == DUI_CMD_RECT or kind == DUI_CMD_LINE:
@@ -242,7 +242,7 @@ def dui_seq_build(s: DuiDrawSeq, draw: UiDrawList, sw: int, sh: int):
                 while k < ko + kn:
                     h = _dui_mix(h, s.keys[k])
                     k += 1
-                if kind == DUI_CMD_TEXT:
+                if kind == DUI_CMD_TEXT or kind == DUI_CMD_TEXT_FX:
                     for ch in st:
                         h = _dui_mix(h, ord(ch))
                 s.hs.append(h)

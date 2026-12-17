@@ -2673,6 +2673,19 @@ class Ui:
             self.draw.text(x, y, tw, th, color, s, font)
         return tw
 
+    def paint_text_fx(self, x: int, y: int, s: str, font: int, color: int) -> int:
+        """One line of text with a 24.8 fixed-point origin.
+
+        The ordinary API intentionally remains integer based. This opt-in path
+        is for parity-sensitive fractional shadows/labels and keeps integer
+        measured bounds for damage culling.
+        """
+        tw = dui_text_width(s, font)
+        th = dui_text_height(font)
+        if tw > 0:
+            self.draw.text_fx(x, y, tw, th, color, s, font)
+        return tw
+
     def paint_image(self, image: int, x: int, y: int, w: int, h: int, r: int, tint: int, sampling: int):
         """[ONO-0407] The whole of image `image` (an id of the application's
         `UiImages`) into the box (x, y, w, h), 24.8, corner radius `r`

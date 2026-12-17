@@ -19,11 +19,11 @@
 # rectangles, dui_damage.tg), with the same pixels a full render gives
 # there. See DESIGN.md 6. Importing this module runs nothing of its own.
 
-from daomaiui.core.types import UiDrawList, DUI_CMD_STRIDE, DUI_CMD_CLIP, DUI_CMD_RECT, DUI_CMD_LINE, DUI_CMD_TEXT, DUI_TEXT_BOOST_COVERAGE, DUI_CMD_IMAGE, DUI_CMD_RRECT, DUI_CMD_RRECT_STROKE, DUI_CMD_SHADOW, DUI_CMD_ELLIPSE, DUI_CMD_ARC, DUI_CMD_SWEEP, DUI_CMD_PATH
+from daomaiui.core.types import UiDrawList, DUI_CMD_STRIDE, DUI_CMD_CLIP, DUI_CMD_RECT, DUI_CMD_LINE, DUI_CMD_TEXT, DUI_CMD_TEXT_FX, DUI_TEXT_BOOST_COVERAGE, DUI_CMD_IMAGE, DUI_CMD_RRECT, DUI_CMD_RRECT_STROKE, DUI_CMD_SHADOW, DUI_CMD_ELLIPSE, DUI_CMD_ARC, DUI_CMD_SWEEP, DUI_CMD_PATH
 from daomaiui.text.font_size import dui_font_resize_64, dui_font_size_64
 from daomaiui.text.labels import dui_builtin_scale, DUI_BUILTIN_CELL_W, DUI_BUILTIN_GLYPH_W, DUI_BUILTIN_GLYPH_H
 from daomaiui.text.font_bitmap import dui_font5x7_columns, DUI_FONT5X7_FIRST, DUI_FONT5X7_LAST
-from daomaiui.text.font_registry import dui_fonts_draw_text, dui_fonts_text_advance, dui_fonts_text_height
+from daomaiui.text.font_registry import dui_fonts_draw_text, dui_fonts_draw_text_fx, dui_fonts_text_advance, dui_fonts_text_height
 from daomaiui.render.paint import DuiPainter, dui_paint_target, dui_paint_clip, dui_paint_rrect, dui_paint_rrect4, dui_paint_rrect_stroke, dui_paint_rrect4_stroke, dui_paint_shadow4, dui_paint_ellipse, dui_paint_ellipse_stroke, dui_paint_arc, dui_paint_rrect_sweep, dui_paint_line, dui_paint_polyline, dui_paint_polygon, dui_paint_gradient, dui_paint_solid, DUI_STROKE_INSIDE, DUI_CAP_BUTT, DUI_CAP_ROUND
 from daomaiui.render.images import UiImages, DuiImgMap, dui_img_map_setup, dui_img_draw, DUI_IMG_EXT
 # --- ONO-0444: transforms and radial gradients ---
@@ -503,6 +503,14 @@ class UiFramebuffer:
                 self.round_rect(pen, y, DUI_BUILTIN_GLYPH_W * k, DUI_BUILTIN_GLYPH_H * k, color, 0, k)
             pen += DUI_BUILTIN_CELL_W * k
 
+    def text_fx(self, x_fx: int, y_fx: int, s: str, color: int, font: int, boost_coverage: bool = False):
+        """TrueType text with a 24.8 origin; bitmap fallback rounds normally."""
+        if font >= 65536:
+            dui_fonts_draw_text_fx(self.pix, self.w, self.h, self.cx0, self.cy0, self.cx1, self.cy1,
+                                   x_fx, y_fx, s, font, color, boost_coverage)
+            return
+        self.text((x_fx + 128) // 256, (y_fx + 128) // 256, s, color, font, boost_coverage)
+
     # --- ONO-0444: drawing under a transform (DESIGN.md 3.13) ---
 
     def set_xform(self, draw: UiDrawList, at: int, x: int, y: int, w: int, h: int):
@@ -914,6 +922,13 @@ class UiFramebuffer:
                 self.text(x + self.xf_dx, y + self.xf_dy, draw.strs[p1], color, font, boost_coverage)
             else:
                 self.xf_text(x, y, draw.strs[p1], color, font, boost_coverage)
+        elif kind == DUI_CMD_TEXT_FX:
+            font = p2 & (DUI_TEXT_BOOST_COVERAGE - 1)
+            boost_coverage = (p2 & DUI_TEXT_BOOST_COVERAGE) != 0
+            if self.xf_int:
+                self.text((x + 128) // 256 + self.xf_dx, (y + 128) // 256 + self.xf_dy, draw.strs[p1], color, font, boost_coverage)
+            else:
+                self.xf_text((x + 128) // 256, (y + 128) // 256, draw.strs[p1], color, font, boost_coverage)
         elif kind == DUI_CMD_SHADOW:
             self.xf_shadow(draw, x, y, w, h, color, p1, p2)
         elif kind >= DUI_CMD_RRECT and kind <= DUI_CMD_PATH:
@@ -1041,9 +1056,11 @@ def dui_cmd_bounds(draw: UiDrawList, i: int, b: DuiBox):
             ay = h
             by = y
         b.set(ax - t - 1, ay - t - 1, bx + t + 2, by + t + 2)
-    elif kind == DUI_CMD_TEXT:
+    elif kind == DUI_CMD_TEXT or kind == DUI_CMD_TEXT_FX:
         m = h // 2 + 2
-        b.set(x - m, y - m, x + w + m, y + h + m)
+        rx = (x + 128) // 256 if kind == DUI_CMD_TEXT_FX else x
+        ry = (y + 128) // 256 if kind == DUI_CMD_TEXT_FX else y
+        b.set(rx - m, ry - m, rx + w + m, ry + h + m)
     elif kind == DUI_CMD_IMAGE or kind == DUI_CMD_RRECT:
         b.set(_dui_fx_lo(x), _dui_fx_lo(y), _dui_fx_hi(x + w), _dui_fx_hi(y + h))
     elif kind == DUI_CMD_RRECT_STROKE:
@@ -1182,6 +1199,10 @@ def _dui_render_cmds(fb: UiFramebuffer, draw: UiDrawList, images: UiImages, with
             font = p2 & (DUI_TEXT_BOOST_COVERAGE - 1)
             boost_coverage = (p2 & DUI_TEXT_BOOST_COVERAGE) != 0
             fb.text(x, y, draw.strs[p1], color, font, boost_coverage)
+        elif kind == DUI_CMD_TEXT_FX:
+            font = p2 & (DUI_TEXT_BOOST_COVERAGE - 1)
+            boost_coverage = (p2 & DUI_TEXT_BOOST_COVERAGE) != 0
+            fb.text_fx(x, y, draw.strs[p1], color, font, boost_coverage)
         elif kind >= DUI_CMD_RRECT and kind <= DUI_CMD_PATH:
             fb.paint_cmd(draw, kind, x, y, w, h, color, p1, p2)
         elif kind == DUI_CMD_IMAGE and with_images:

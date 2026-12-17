@@ -479,39 +479,39 @@ def _dui_face_present(fid: int, cp: int) -> bool:
     return False
 
 
-def _dui_face_draw_base(fid: int, pix: list[int], pw: int, ph: int, cx0: int, cy0: int, cx1: int, cy1: int, x: int, base: int, s: str, size_64: int, color: int, boost_coverage: bool) -> int:
+def _dui_face_draw_base(fid: int, pix: list[int], pw: int, ph: int, cx0: int, cy0: int, cx1: int, cy1: int, x: int, base: int, s: str, size_64: int, color: int, boost_coverage: bool, origin_quarter: int = 0) -> int:
     if fid == 1:
-        return _dui_glyph_draw_text_64(_DUI_FONTS.f1, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f1, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage, origin_quarter)
     if fid == 2:
-        return _dui_glyph_draw_text_64(_DUI_FONTS.f2, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f2, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage, origin_quarter)
     if fid == 3:
-        return _dui_glyph_draw_text_64(_DUI_FONTS.f3, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f3, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage, origin_quarter)
     if fid == 4:
-        return _dui_glyph_draw_text_64(_DUI_FONTS.f4, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f4, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage, origin_quarter)
     if fid == 5:
-        return _dui_glyph_draw_text_64(_DUI_FONTS.f5, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f5, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage, origin_quarter)
     if fid == 6:
-        return _dui_glyph_draw_text_64(_DUI_FONTS.f6, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f6, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage, origin_quarter)
     if fid == 7:
-        return _dui_glyph_draw_text_64(_DUI_FONTS.f7, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f7, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage, origin_quarter)
     if fid == 8:
-        return _dui_glyph_draw_text_64(_DUI_FONTS.f8, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f8, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage, origin_quarter)
     if fid == 9:
-        return _dui_glyph_draw_text_64(_DUI_FONTS.f9, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f9, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage, origin_quarter)
     if fid == 10:
-        return _dui_glyph_draw_text_64(_DUI_FONTS.f10, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f10, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage, origin_quarter)
     if fid == 11:
-        return _dui_glyph_draw_text_64(_DUI_FONTS.f11, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f11, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage, origin_quarter)
     if fid == 12:
-        return _dui_glyph_draw_text_64(_DUI_FONTS.f12, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f12, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage, origin_quarter)
     if fid == 13:
-        return _dui_glyph_draw_text_64(_DUI_FONTS.f13, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f13, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage, origin_quarter)
     if fid == 14:
-        return _dui_glyph_draw_text_64(_DUI_FONTS.f14, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f14, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage, origin_quarter)
     if fid == 15:
-        return _dui_glyph_draw_text_64(_DUI_FONTS.f15, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f15, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage, origin_quarter)
     if fid == 16:
-        return _dui_glyph_draw_text_64(_DUI_FONTS.f16, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage)
+        return _dui_glyph_draw_text_64(_DUI_FONTS.f16, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage, origin_quarter)
     return 0
 
 
@@ -888,3 +888,38 @@ def dui_fonts_draw_text(pix: list[int], pw: int, ph: int, cx0: int, cy0: int, cx
         return -1
     base = y + _dui_face_metric(fid, 0, size_64)
     return _dui_face_draw_base(fid, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage)
+
+
+def dui_fonts_draw_text_fx(pix: list[int], pw: int, ph: int, cx0: int, cy0: int, cx1: int, cy1: int, x_fx: int, y_fx: int, s: str, font: int, color: int, boost_coverage: bool = False) -> int:
+    """Draw a TrueType run from a 24.8 origin.
+
+    The glyph cache already has four horizontal subpixel variants. Reusing
+    those variants preserves fractional X origins without changing the normal
+    integer text ABI; Y is rounded to the nearest raster row.
+    """
+    y0 = y_fx // 256
+    yf = y_fx - y0 * 256
+    if yf != 0:
+        a = (color >> 24) & 255
+        a0 = (a * (256 - yf) + 128) // 256
+        a1 = a - a0
+        c0 = (a0 << 24) | (color & 0xFFFFFF)
+        c1 = (a1 << 24) | (color & 0xFFFFFF)
+        n = dui_fonts_draw_text_fx(pix, pw, ph, cx0, cy0, cx1, cy1, x_fx, y0 * 256, s, font, c0, boost_coverage)
+        if a1 > 0:
+            dui_fonts_draw_text_fx(pix, pw, ph, cx0, cy0, cx1, cy1, x_fx, (y0 + 1) * 256, s, font, c1, boost_coverage)
+        return n
+    fid = _dui_font_id(font)
+    size_64 = _dui_font_clamp_64(dui_font_size_64(font))
+    if fid >= _DUI_FAMILY_BASE:
+        return dui_fonts_draw_text(pix, pw, ph, cx0, cy0, cx1, cy1, (x_fx + 128) // 256, (y_fx + 128) // 256, s, font, color, boost_coverage)
+    if fid < 1 or fid > _DUI_FONTS.count:
+        return -1
+    x = x_fx // 256
+    q = ((x_fx - x * 256) + 32) // 64
+    if q >= 4:
+        x += 1
+        q = 0
+    y = y0
+    base = y + _dui_face_metric(fid, 0, size_64)
+    return _dui_face_draw_base(fid, pix, pw, ph, cx0, cy0, cx1, cy1, x, base, s, size_64, color, boost_coverage, q)

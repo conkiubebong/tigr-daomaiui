@@ -90,6 +90,9 @@ technology-oriented inspection.
 `ui.stress` accepts the same payload for repeatable browser loads. The result
 uses `tigr-ui-scenario/1` and includes the final tree, semantic screenshot and
 event trace; virtual wait time never blocks the browser bridge.
+If a selector is missing or an action cannot be applied, the result is
+`ok:false` with `error`, `failed_run` and `failed_step`; stress runs must not
+report false success.
 Do not call this method in a production document.
 
 The optional `daomaiui.web.bridge.WebMcpBridge` provides the native transport;

@@ -25,6 +25,10 @@ def web_safe_url(value: str, socket: bool = False) -> str:
     lower = value.lower()
     if value.find("\n") >= 0 or value.find("\r") >= 0:
         return "#"
+    # Protocol-relative and backslash-prefixed URLs can escape the current
+    # origin in browsers; they are not local relative paths.
+    if value.find("//") == 0 or value.find("\\") == 0:
+        return "#"
     if lower.find("javascript:") == 0 or lower.find("data:") == 0 or lower.find("vbscript:") == 0:
         return "#"
     if lower.find("ws://") == 0 or lower.find("wss://") == 0:

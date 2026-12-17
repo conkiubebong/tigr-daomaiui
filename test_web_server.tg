@@ -10,6 +10,7 @@ check("text escaping", web_escape_text("<&>") == "&lt;&amp;&gt;")
 check("attribute escaping", web_escape_attr("a\"b'c") == "a&quot;b&#39;c")
 check("URL policy rejects script schemes", web_safe_url("javascript:alert(1)") == "#" and web_safe_url("data:text/html,x") == "#")
 check("URL policy permits safe endpoints", web_safe_url("/users") == "/users" and web_safe_url("ws://events", True) == "ws://events")
+check("URL policy rejects origin-relative escapes", web_safe_url("//evil.com") == "#" and web_safe_url("\\\\evil.com") == "#")
 check("security headers are restrictive", web_csp_header("nonce-123", "wss://events").find("object-src 'none'") >= 0 and web_csp_header("nonce-123", "wss://events").find("nonce-nonce-123") >= 0 and web_csp_header("nonce-123").find("unsafe-inline") < 0 and web_csp_header().find("unsafe-inline") >= 0 and web_csp_header("nonce-123", "", True).find("require-trusted-types-for 'script'") >= 0 and web_csp_header("nonce-123", "", True).find("trusted-types tigr-daomaiui") >= 0 and len(web_security_headers("nonce-123")) == 4)
 
 doc = WebDocument("Users")

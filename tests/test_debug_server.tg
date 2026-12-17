@@ -33,6 +33,32 @@ def _get(server: UiDebugServer, ui: Ui, framebuffer: UiFramebuffer, path: str, h
     return data.decode_utf8()
 
 
+def _post_action(server: UiDebugServer, ui: Ui, framebuffer: UiFramebuffer,
+                 host: str, auth: str, body: str) -> str:
+    conn = dial("127.0.0.1:" + str(server.port), 2000)
+    assert conn.err == 0
+    conn.write_text("POST /action HTTP/1.1\r\nHost: " + host + "\r\n" + auth +
+                    "Content-Length: " + str(len(body)) +
+                    "\r\nContent-Type: text/plain\r\n\r\n" + body)
+    data: list[u8] = []
+    buf: list[u8] = [u8(0)] * 4096
+    turns = 0
+    while turns < 1000:
+        server.poll_frame(ui, framebuffer)
+        turns += 1
+        if conn.wait_readable(5) == 1:
+            got = conn.try_read(buf, 0, 4096)
+            if got == 0:
+                break
+            i = 0
+            while i < got:
+                data.append(buf[i])
+                i += 1
+    conn.close()
+    data.append(u8(0))
+    return data.decode_utf8()
+
+
 ui = Ui()
 frame = UiInput()
 frame.screen_w = 320
@@ -57,6 +83,10 @@ assert shot.startswith("HTTP/1.1 200")
 assert "P3\r\n32 32\r\n255" in shot or "P3\n32 32\n255" in shot
 assert _get(server, ui, framebuffer, "/snapshot", "evil.example", auth).startswith("HTTP/1.1 403")
 assert _get(server, ui, framebuffer, "/snapshot", host, "").startswith("HTTP/1.1 401")
+accepted = _post_action(server, ui, framebuffer, host, auth, "new_vm")
+assert accepted.startswith("HTTP/1.1 202")
+assert server.take_action() == "new_vm"
+assert _post_action(server, ui, framebuffer, host, "", "new_vm").startswith("HTTP/1.1 401")
 server.close()
 print(good)
 print("OK")

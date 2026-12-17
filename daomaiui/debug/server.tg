@@ -18,6 +18,7 @@ from daomaiui.debug.snapshot import dui_debug_snapshot, dui_debug_accessibility_
 
 _MAX_REQUEST = 8192
 _MAX_CLIENTS = 8
+_MAX_ACTIONS = 32
 _CLIENT_MS = 2000
 
 
@@ -59,6 +60,7 @@ class UiDebugServer:
     ok: bool                 # False when the port could not be opened
     token: str
     clients: list[_Client]
+    actions: list[str]
     framebuffer: UiFramebuffer
     has_frame: bool
 
@@ -70,6 +72,7 @@ class UiDebugServer:
             self.port = self.listener.addr().port
         self.token = token
         self.clients = []
+        self.actions = []
         self.framebuffer = UiFramebuffer()
         self.has_frame = False
 
@@ -95,6 +98,19 @@ class UiDebugServer:
             return _response("403 Forbidden", '{"error":"bad host"}')
         if self.token != "" and auth != "Bearer " + self.token:
             return _response("401 Unauthorized", '{"error":"bad token"}')
+        split = request.find("\r\n\r\n")
+        body = request[split + 4:len(request)] if split >= 0 else ""
+        if first[1] == "/action":
+            if first[0] != "POST":
+                return _response("405 Method Not Allowed", '{"error":"POST required"}')
+            if self.token == "":
+                return _response("401 Unauthorized", '{"error":"action endpoint requires a token"}')
+            if body == "" or len(body) > 192:
+                return _response("400 Bad Request", '{"error":"invalid action"}')
+            if len(self.actions) >= _MAX_ACTIONS:
+                return _response("429 Too Many Requests", '{"error":"action queue full"}')
+            self.actions.append(body)
+            return _response("202 Accepted", '{"accepted":true}')
         if first[0] != "GET":
             return _response("405 Method Not Allowed", '{"error":"read only"}')
         if first[1] == "/health":
@@ -196,10 +212,19 @@ class UiDebugServer:
         self.has_frame = True
         self.poll(ui)
 
+    def take_action(self) -> str:
+        """Take one bounded semantic action queued by the local client."""
+        if len(self.actions) == 0:
+            return ""
+        action = self.actions[0]
+        self.actions.pop(0)
+        return action
+
     def close(self) -> None:
         for c in self.clients:
             c.conn.close()
         self.clients = []
+        self.actions = []
         if self.ok:
             self.listener.close()
             self.ok = False

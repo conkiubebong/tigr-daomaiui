@@ -37,6 +37,21 @@ def _rect(x: int, y: int, w: int, h: int) -> str:
     return '"x":' + str(x) + ',"y":' + str(y) + ',"w":' + str(w) + ',"h":' + str(h)
 
 
+def dui_debug_events(ui: Ui) -> str:
+    """Return the current bounded input-event batch and secondary-click state."""
+    count = len(ui.events)
+    if count > 256:
+        count = 256
+    values: list[str] = []
+    index = 0
+    while index < count:
+        values.append(str(ui.events[index]))
+        index += 1
+    return '{"frame":' + str(ui.frame_no) + ',"events":[' + ",".join(values) + \
+        '],"secondary":{"id":' + str(ui.sec_clicked_id) + ',"x":' + str(ui.sec_x) + \
+        ',"y":' + str(ui.sec_y) + '}}'
+
+
 def dui_debug_snapshot(ui: Ui) -> str:
     """The widgets and visible text of the last frame, in device pixels. Call it
     between `end_frame` and the next `begin_frame`. Password fields appear as
@@ -165,3 +180,23 @@ def dui_debug_snapshot(ui: Ui) -> str:
     head += ',"pointer":{"x":' + str(ui.pointer_x) + ',"y":' + str(ui.pointer_y) + ',"present":' + _bool(ui.pointer_present) + "}"
     head += ',"id_clashes":' + str(ui.id_clashes)
     return head + ',"widgets":[' + ",".join(widgets) + '],"texts":[' + ",".join(texts) + "]}"
+
+
+def dui_debug_pick(ui: Ui, x: int, y: int) -> str:
+    """Return the top-most hit rectangle at a device-pixel coordinate."""
+    best = -1
+    index = 0
+    while index + 5 < len(ui.hits):
+        hx = ui.hits[index + 1]
+        hy = ui.hits[index + 2]
+        hw = ui.hits[index + 3]
+        hh = ui.hits[index + 4]
+        if x >= hx and y >= hy and x < hx + hw and y < hy + hh:
+            best = index
+        index += 6
+    if best < 0:
+        return '{"x":' + str(x) + ',"y":' + str(y) + ',"node":null}'
+    return '{"x":' + str(x) + ',"y":' + str(y) + ',"node":{"id":' + str(ui.hits[best]) + \
+        ',"bounds":{"x":' + str(ui.hits[best + 1]) + ',"y":' + str(ui.hits[best + 2]) + \
+        ',"w":' + str(ui.hits[best + 3]) + ',"h":' + str(ui.hits[best + 4]) + \
+        '},"sense":' + str(ui.hits[best + 5] % 256) + '}}'

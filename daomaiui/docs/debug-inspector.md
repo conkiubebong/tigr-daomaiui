@@ -108,7 +108,9 @@ daomai build modules/tigr_daomaiui/daomaiui/debug/mcp/main.tg --release -o daoma
 {"mcpServers": {"daomaiui": {"command": "daomaiui-mcp.exe", "args": ["8765", "my-token"]}}}
 ```
 
-It offers the inspector contract (snapshot, pick, event trace and bounded
-semantic actions). The arguments are the port and the token of the app.
+The current stdio MCP server exposes the snapshot inspector tool. The HTTP
+inspector additionally exposes pick, event trace and bounded semantic actions;
+MCP action-tool parity is a follow-up once its JSON-RPC schema is finalized.
+The arguments are the port and the token of the app.
 
 API: [debug](api/debug.md).

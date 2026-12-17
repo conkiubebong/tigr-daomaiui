@@ -8,7 +8,7 @@ does not import this module and never receives the hook.
 
 import fs
 import sys
-from tigr_net import listen, Listener, Conn
+from tigr_net import listen_numeric, Listener, Conn
 
 
 WEB_DEV_MAX_HEADER = 8192
@@ -155,7 +155,7 @@ def _serve(conn: Conn, directory: str, reload_enabled: bool) -> None:
 
 
 def web_dev_main(directory: str, port: int = WEB_DEV_DEFAULT_PORT, reload_enabled: bool = True) -> None:
-    listener = listen("127.0.0.1:" + str(port), 32)
+    listener = listen_numeric("127.0.0.1:" + str(port), 32)
     if listener.err != 0:
         raise OSError("cannot listen on 127.0.0.1:" + str(port))
     print("TIGR WEB DEV LISTENING http://127.0.0.1:" + str(port) + "/")

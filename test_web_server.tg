@@ -173,6 +173,7 @@ check("web inspector keyboard, touch and drag controls are opt-in", debug_js.fin
 check("web screenshot schema is opt-in", debug_js.find("tigr-ui-screenshot/1") >= 0 and debug_js.find("kind:\"dom\"") >= 0 and debug_js.find("viewport") >= 0)
 check("web inspector exposes bounded style/state", debug_js.find("getComputedStyle") >= 0 and debug_js.find("borderRadius") >= 0 and debug_js.find("disabled") >= 0 and debug_js.find("checked") >= 0)
 check("web inspector exposes shared view kind", debug_js.find("viewKind") >= 0 and debug_js.find("data-tigr-view-kind") >= 0)
+check("web accessibility names resolve references", debug_js.find("aria-labelledby") >= 0 and debug_js.find("getElementsByTagName('label')") >= 0 and debug_js.find("aria-hidden") >= 0)
 debug_transport_js = web_enhancement_js(["debug-inspector"], "", "ws://127.0.0.1:8765/debug")
 check("web inspector transport is explicit", debug_transport_js.find("tigr-debug-endpoint") >= 0 and debug_transport_js.find("ui.inspect_tree") >= 0 and debug_transport_js.find("ui.key") >= 0 and debug_transport_js.find("ui.touch") >= 0 and debug_transport_js.find("ui.drag") >= 0 and debug_transport_js.find("ui.wait") >= 0 and debug_transport_js.find("ui.scenario") >= 0 and debug_transport_js.find("ui.stress") >= 0)
 check("web inspector stress is bounded", debug_transport_js.find("Math.min(1000") >= 0 and debug_transport_js.find("repeat") >= 0 and debug_transport_js.find("unsupported-action") >= 0)

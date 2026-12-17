@@ -6,7 +6,7 @@ Generated from the current .tg source tree for **tigr_daomaiui**.
 
 ## Capabilities
 
-Install with `daomai install tigr_daomaiui`. Imports: `daomaiui` and its subpackages. The core needs no other Tigr package; `daomaiui.render.images_png` needs `tigr_image`, `daomaiui.debug.server` needs `tigr_net`, the MCP server needs `tigr_net` and `tigr_json`. See the [quick start](docs/quick-start.md).
+Install with `daomai install tigr_daomaiui`. Imports: `daomaiui` and its subpackages. The core needs no other Tigr package; `daomaiui.render.images_png` needs `tigr_image`, `daomaiui.debug.server` needs `tigr_net`, and the MCP stdio/Web bridge entrypoints need `tigr_net` plus `tigr_json` (the Web bridge additionally needs `tigr_sha256` and `tigr_base64`). See the [quick start](docs/quick-start.md).
 
 | Task | Public API | Source owner |
 | --- | --- | --- |
@@ -16,6 +16,20 @@ Install with `daomai install tigr_daomaiui`. Imports: `daomaiui` and its subpack
 | Load fonts into named families with a per-code-point fallback chain, and draw icon-font (Lucide) glyphs | `dui_font_family`, `dui_font_family_add`, `dui_icon_font_load`, `dui_icon_name`, `dui_lucide_cp` | `daomaiui/text/font_registry.tg`, `daomaiui/kit/icon_font.tg`, `daomaiui/kit/icons_lucide.tg` |
 | Decode a PNG (via `tigr_image`) into a kit image store | `dui_image_load_png`, `dui_image_load_png_bytes` | `daomaiui/render/images_png.tg` |
 | Let an outside tool read the screen of a running app (opt-in) | `UiDebugServer`, `dui_debug_snapshot` | `daomaiui/debug/server.tg`, `daomaiui/debug/snapshot.tg`, `daomaiui/debug/mcp/main.tg` |
+| Render server-side admin views as semantic HTML/CSS without JavaScript | `WebDocument`, `WebStyle`, `web_escape_text`, `web_escape_attr`, date/time/list/image/canvas/rich-text fallbacks, flex/grid/container queries | `daomaiui/web/server.tg`, `daomaiui/web/__init__.tg` |
+| Write a server view's HTML/CSS assets without JavaScript | `web_write_assets` | `daomaiui/web/assets.tg` |
+| Add opt-in Web interactions with HTML fallback | `partial_link`, `animated_text`, `optimistic_form_begin`, `draggable`, `drop_zone`, `realtime`, `web_enhancement_js` | `daomaiui/web/server.tg`, `daomaiui/web/enhance.tg` |
+| Inspect a Web DOM/accessibility tree for debug/MCP adapters | `debug-inspector`, `window.__daomaiuiDebug` snapshot/accessibility-tree/pick/click/highlight/events contract | `daomaiui/web/enhance.tg` |
+| Connect the Web inspector to a debug WebSocket endpoint | `WebDocument.debug_inspector(endpoint)` and shared `ui.*` command names | `daomaiui/web/server.tg`, `daomaiui/web/enhance.tg` |
+| Native loopback WebSocket bridge | `WebMcpBridge`, bounded text frames, token/origin checks | `daomaiui/web/bridge.tg` (optional `tigr_net`, `tigr_sha256`, `tigr_base64`) |
+| Shared state and exact-path history | `WebStateStore`, `WebRouter` | `daomaiui/web/state.tg`, `daomaiui/web/router.tg` |
+| Accessible labels and status output | `label`, `live_region`, stable DOM `id`/role attributes | `daomaiui/web/server.tg` |
+| Semantic form controls and keyboard focus | `checkbox`, `textarea`, `select`, `focus_style` | `daomaiui/web/server.tg` |
+| Semantic composite widgets | `tabs`, `table`, `tree`, `dialog` | `daomaiui/web/server.tg` |
+| Large-list fallback and virtualization hook | `virtual_list`, `virtual-list` enhancement | `daomaiui/web/server.tg`, `daomaiui/web/enhance.tg` |
+| Shared client state synchronization | `WebDocument.state`, `state` enhancement, `window.__daomaiuiState` | `daomaiui/web/server.tg`, `daomaiui/web/enhance.tg` |
+| Add an explicit progressive-enhancement runtime | `web_enhancement_js` | `daomaiui/web/enhance.tg` |
+| Build one semantic view tree for native and server Web rendering | `DuiViewNode`, `view_render_native`, `view_render_web`, checkbox/textarea/select/tabs/slider/progress constructors | `daomaiui/view.tg` |
 
 The core sample and fixture are headless on Windows x64 and Linux x64. The Win32 window backend uses Windows system APIs.
 
@@ -106,7 +120,13 @@ The core sample and fixture are headless on Windows x64 and Linux x64. The Win32
 - `daomaiui/debug/snapshot.tg` (`dui_debug_snapshot`: read-only JSON of the last frame)
 - `daomaiui/debug/server.tg` (`UiDebugServer`; opt-in, needs `tigr_net`)
 - `daomaiui/debug/mcp/main.tg` (MCP stdio server, Windows; needs `tigr_net`, `tigr_json`)
+- `daomaiui/debug/mcp/web_bridge.tg` (browser MCP stdio/WebSocket bridge; needs `tigr_net`, `tigr_json`, `tigr_sha256`, `tigr_base64`)
 - `daomaiui/debug/mcp/mcp_stdin.tg` (binary stdin for the MCP server)
+- `daomaiui/web/server.tg` (`WebDocument`, `WebStyle`; zero-JS server renderer)
+- `daomaiui/web/assets.tg` (`web_write_assets`; HTML/CSS file emission)
+- `daomaiui/web/enhance.tg` (`web_enhancement_js`; opt-in partial navigation runtime)
+- `daomaiui/view.tg` (`DuiViewNode` and shared native/Web renderers)
+- `daomaiui/web/__init__.tg` (web renderer facade)
 - `daomaiui/dialogs/about.tg`
 - `daomaiui/dialogs/color.tg`
 - `daomaiui/dialogs/constants.tg`
@@ -1745,7 +1765,7 @@ face lives in the core kit or an add-on.
 
 - `tigr_image` (package `image`) — optional at the module level: required only to build code that imports `daomaiui.render.images_png`. Not declared in `update.json`: install it yourself.
 - `tigr_net` — optional: `daomaiui.debug.server` and the MCP server.
-- `tigr_json` — optional: the MCP server `daomaiui/debug/mcp/main.tg`.
+- `tigr_json` — optional: the MCP server and browser bridge entrypoints.
 - `daomaiui/__init__.tg` → `daomaiui.core.context`
 - `daomaiui/__init__.tg` → `daomaiui.core.types`
 - `daomaiui/__init__.tg` → `daomaiui.widgets.push_button`

@@ -1,0 +1,89 @@
+import fs
+import sys
+from daomaiui import WebDocument, WebStyle, WEB_MODE_ENHANCED, web_write_assets
+
+
+if len(sys.argv) < 2:
+    print("usage: test_web_assets.tg OUTPUT_DIR")
+else:
+    output = sys.argv[1]
+    page = WebDocument("Asset fixture")
+    style = WebStyle(".primary")
+    style.color = "#fff"
+    style.background = "#4f6bff"
+    page.style(".primary", style)
+    page.icon("/icons/app.svg", "image/svg+xml", "any")
+    page.font_face("Tigr Sans", "/fonts/tigr.woff2", 500)
+    local_source = output + "/source-icon.svg"
+    fs.write_text(local_source, "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\"><path d=\"M0 0h1v1H0z\"/></svg>")
+    page.asset_file("local-icon.svg", local_source, "icon")
+    page.asset_file("../escape.svg", local_source, "asset")
+    page.asset_file("query.svg?x=1", local_source, "asset")
+    page.skip_link("Skip to content", "#main")
+    page.text("No JavaScript", "main", "main")
+    page.label("Name", "asset-name")
+    page.input("name", "Ada", "text", True, "asset-name")
+    page.tabs(["Overview", "Settings"], 0, "asset-tabs", ["Overview panel", "Settings panel"])
+    page.table(["Name", "Role"], [["Ada", "Admin"]], "asset-table")
+    page.live_region("Ready")
+    web_write_assets(page, output, "fixture")
+    html = fs.read_text(output + "/fixture.html")
+    css = fs.read_text(output + "/fixture.css")
+    manifest = fs.read_text(output + "/fixture.manifest.json")
+    assert fs.exists(output + "/local-icon.svg") and len(fs.read_bytes(output + "/local-icon.svg")) > 0, "local asset was not copied"
+    assert html.find("<script") < 0, "HTML contains script"
+    assert html.find("fixture.css") >= 0, "HTML does not link CSS"
+    assert css.find("color:#fff") >= 0, "CSS token missing"
+    assert manifest.find('"schema":"tigr-web-manifest/1"') >= 0 and manifest.find('"runtime":{"name":"daomaiui-web","version":"1","mode":"server"}') >= 0 and manifest.find('"mode":"server"') >= 0 and manifest.find('"js":null') >= 0 and manifest.find('"files":[{"role":"html"') >= 0 and manifest.find('"role":"asset","path":"local-icon.svg"') >= 0 and manifest.find('"role":"manifest"') >= 0 and manifest.find('"assets":[{"kind":"icon"') >= 0 and manifest.find('"url":"local-icon.svg","file":true,"bytes":') >= 0 and manifest.find('"kind":"font"') >= 0 and manifest.find('"diagnostics":{"server_fallback":true,"enhanced_runtime":false,"capability_count":0,"requested":[],"enabled":[],"unavailable":[]}') >= 0 and manifest.find('escape.svg') < 0 and manifest.find('query.svg') < 0, "server manifest missing"
+#if feature("web-hash")
+    assert manifest.find('"integrity":{"html":"sha256-') >= 0, "server manifest hashes missing"
+    assert manifest.find('"url":"local-icon.svg","file":true,"bytes":') >= 0 and manifest.find('"integrity":"sha256-') >= 0, "local asset hash missing"
+#endif
+    enhanced = WebDocument("Enhanced fixture", WEB_MODE_ENHANCED)
+    enhanced.enhance("partial-navigation")
+    enhanced.enhance("animation")
+    enhanced.enhance("drag-drop")
+    enhanced.enhance("optimistic-update")
+    enhanced.enhance("state")
+    enhanced.enhance("virtual-list")
+    enhanced.enhance("error-boundary")
+    enhanced.state("user", "Ada")
+    enhanced.realtime("ws://127.0.0.1:18765/events")
+    enhanced.virtual_list(["A", "B", "C", "D"], 24, 48, "asset-items")
+    web_write_assets(enhanced, output, "enhanced")
+    enhanced_html = fs.read_text(output + "/enhanced.html")
+    enhanced_js = fs.read_text(output + "/enhanced.js")
+    enhanced_map = fs.read_text(output + "/enhanced.js.map")
+    enhanced_manifest = fs.read_text(output + "/enhanced.manifest.json")
+    assert enhanced_html.find("enhanced.js") >= 0, "enhanced HTML does not link runtime"
+    assert enhanced_manifest.find('"mode":"enhanced"') >= 0 and enhanced_manifest.find('"runtime":{"name":"daomaiui-web","version":"1","mode":"enhanced"}') >= 0 and enhanced_manifest.find('"js":"enhanced.js"') >= 0 and enhanced_manifest.find('"role":"runtime","path":"enhanced.js"') >= 0 and enhanced_manifest.find('"role":"source-map","path":"enhanced.js.map"') >= 0 and enhanced_manifest.find('"source_map":"enhanced.js.map"') >= 0 and enhanced_manifest.find('"realtime"') >= 0 and enhanced_manifest.find('"diagnostics":{"server_fallback":true,"enhanced_runtime":true,"capability_count":8,"requested":["partial-navigation","animation","drag-drop","optimistic-update","state","virtual-list","error-boundary","realtime"],"enabled":["partial-navigation","animation","drag-drop","optimistic-update","state","virtual-list","error-boundary","realtime"],"unavailable":[]}') >= 0, "enhanced manifest missing"
+#if feature("web-hash")
+    assert enhanced_manifest.find('"js":"sha256-') >= 0, "enhanced JavaScript hash missing"
+#endif
+    assert enhanced_js.find("fetch") >= 0, "enhancement runtime missing"
+    assert enhanced_js.find("//# sourceMappingURL=enhanced.js.map") >= 0 and enhanced_map.find('"version":3') >= 0 and enhanced_map.find('"sources":["daomaiui/web/enhance.tg"]') >= 0, "enhancement source map missing"
+    assert enhanced_js.find("data-tigr-enhance-ready") >= 0, "enhancement readiness marker missing"
+    assert enhanced_js.find("WebSocket") >= 0, "realtime runtime missing"
+    assert enhanced_js.find("__daomaiuiState") >= 0, "state runtime missing"
+    assert enhanced_js.find("unhandledrejection") >= 0 and enhanced_js.find("tigr:error") >= 0, "error boundary runtime missing"
+    assert enhanced_html.find("name=\"tigr-state\"") >= 0, "state metadata missing"
+    diagnostic = WebDocument("Capability diagnostics", WEB_MODE_ENHANCED)
+    diagnostic.enhance("animation")
+    diagnostic.enhance("realtime")
+    diagnostic.enhance("future-capability")
+    web_write_assets(diagnostic, output, "diagnostics")
+    diagnostic_manifest = fs.read_text(output + "/diagnostics.manifest.json")
+    assert diagnostic_manifest.find('"requested":["animation","realtime","future-capability"]') >= 0 and diagnostic_manifest.find('"enabled":["animation"]') >= 0 and diagnostic_manifest.find('"unavailable":["realtime","future-capability"]') >= 0, "capability diagnostics missing"
+#if feature("ui-debug")
+    debug = WebDocument("Debug fixture", WEB_MODE_ENHANCED)
+    debug.debug_inspector("ws://127.0.0.1:18765/debug")
+    debug.label("Name", "asset-name")
+    debug.input("name", "Ada", "text", True, "asset-name")
+    debug.button("Save", True, "asset-save")
+    web_write_assets(debug, output, "debug")
+    debug_html = fs.read_text(output + "/debug.html")
+    debug_js = fs.read_text(output + "/debug.js")
+    assert debug_html.find("tigr-debug-endpoint") >= 0, "debug endpoint metadata missing"
+    assert debug_js.find("__daomaiuiDebug") >= 0, "web inspector runtime missing"
+#endif
+    print("ALL WEB ASSET CHECKS PASSED")

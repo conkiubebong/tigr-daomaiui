@@ -1,0 +1,19 @@
+import sys
+from daomaiui import WebDocument, WEB_MODE_ENHANCED, web_write_assets
+
+
+if len(sys.argv) < 2:
+    print("usage: test_web_a11y_browser.tg OUTPUT_DIR")
+else:
+    output = sys.argv[1]
+    page = WebDocument("Accessibility browser fixture", WEB_MODE_ENHANCED)
+    page.skip_link("Skip to content", "#main")
+    page.text("Accessibility browser test", "main", "main")
+    page.tabs(["Overview", "Settings"], 0, "a11y-tabs", ["Overview panel", "Settings panel"])
+    page.menu(["First", "Second"], "a11y-menu", "Actions")
+    page.live_region("Ready")
+    page.enhance("tabs")
+    page.enhance("keyboard")
+    page.body.append("<script>(function(){function fail(){document.documentElement.setAttribute('data-tigr-a11y-test','fail');}function run(){try{var t=document.querySelectorAll('[role=tab]'),m=document.querySelectorAll('[role=menuitem]'),live=document.querySelector('[aria-live=polite]'),skip=document.querySelector('.tigr-skip-link'),main=document.getElementById('main');if(t.length!==2||m.length!==2||!live||!skip||!main)throw 0;t[0].focus();t[0].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));if(document.activeElement!==t[1]||t[1].getAttribute('aria-selected')!=='true')throw 0;m[0].focus();m[0].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));if(document.activeElement!==m[1])throw 0;live.textContent='Updated';if(live.textContent!=='Updated')throw 0;document.documentElement.setAttribute('data-tigr-a11y-test','pass');}catch(e){fail();}}setTimeout(run,50);})();</script>")
+    web_write_assets(page, output, "a11y")
+    print("A11Y BROWSER FIXTURE WRITTEN")

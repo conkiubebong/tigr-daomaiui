@@ -1,0 +1,28 @@
+from daomaiui.web.bridge import WebMcpBridge
+from daomaiui.web.bridge import web_bridge_loopback_origin
+import sys
+
+assert web_bridge_loopback_origin("http://localhost:3000"), "localhost Origin should be allowed"
+assert web_bridge_loopback_origin("http://127.0.0.1:8765"), "IPv4 loopback Origin should be allowed"
+assert web_bridge_loopback_origin("http://[::1]:8765"), "IPv6 loopback Origin should be allowed"
+assert not web_bridge_loopback_origin("https://evil.example"), "untrusted Origin must be rejected"
+assert not web_bridge_loopback_origin("http://localhost:3000.evil.example"), "malformed Origin must be rejected"
+
+
+def reply(command: str) -> str:
+    assert command.find("ui.inspect_tree") >= 0, "bridge command was not received"
+    return "{\"ok\":true,\"tool\":\"ui.inspect_tree\",\"result\":{\"nodes\":[]}}"
+
+
+bridge_token = "bridge-secret"
+bridge_origin = ""
+if len(sys.argv) > 1:
+    bridge_token = sys.argv[1]
+if len(sys.argv) > 2:
+    bridge_origin = sys.argv[2]
+bridge = WebMcpBridge(18766, bridge_token, bridge_origin)
+assert bridge.listener.err == 0, "bridge listener failed"
+assert bridge.accept(), "bridge handshake failed"
+assert bridge.serve_once(reply), "bridge command failed"
+bridge.close()
+print("ALL WEB BRIDGE SERVER CHECKS PASSED")

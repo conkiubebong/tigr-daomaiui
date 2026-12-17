@@ -9,6 +9,8 @@ Start with the [quick start](quick-start.md).
 - [Layout and containers](layout.md)
 - [Dialogs and item views](dialogs-and-views.md)
 - [Styling and rendering](styling-and-rendering.md)
+- [Web server renderer](web.md): zero-JS HTML/CSS and progressive enhancement baseline
+- [Shared views](web.md): one semantic view tree for native and Web
 - [Fonts, icons and images](fonts-icons-images.md)
 - [Debug inspector](debug-inspector.md): read the screen of a running app, over HTTP or MCP.
 

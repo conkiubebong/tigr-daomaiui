@@ -1,0 +1,180 @@
+"""Small Tigr-native development server for emitted DaoMaiUI Web bundles.
+
+This is intentionally a development-only adapter. It binds loopback, serves
+only a caller-owned directory, exposes bounded diagnostics and can inject a
+polling reload hook into HTML responses. Production `web_write_assets` output
+does not import this module and never receives the hook.
+"""
+
+import fs
+import sys
+from tigr_net import listen, Listener, Conn
+
+
+WEB_DEV_MAX_HEADER = 8192
+WEB_DEV_MAX_RESPONSE = 4194304
+WEB_DEV_DEFAULT_PORT = 4173
+
+
+def _json_string(value: str) -> str:
+    return value.replace("\\", "\\\\").replace('"', '\\"').replace("\r", "\\r").replace("\n", "\\n")
+
+
+def _as_bytes(raw: list[int]) -> list[u8]:
+    data: list[u8] = []
+    i = 0
+    while i < len(raw):
+        data.append(u8(int(raw[i])))
+        i += 1
+    return data
+
+
+def _fingerprint(data: list[u8]) -> str:
+    value = 2166136261
+    i = 0
+    while i < len(data):
+        value = (value ^ int(data[i])) * 16777619
+        value = value & 2147483647
+        i += 1
+    return str(len(data)) + ":" + str(value)
+
+
+def _read_request(conn: Conn) -> str:
+    conn.set_deadline(5000)
+    data: list[u8] = []
+    buf: list[u8] = []
+    i = 0
+    while i < 1024:
+        buf.append(u8(0))
+        i += 1
+    while len(data) < WEB_DEV_MAX_HEADER:
+        got = conn.read(buf, 0, len(buf))
+        if got <= 0:
+            return ""
+        i = 0
+        while i < got:
+            data.append(buf[i])
+            i += 1
+        text = data.decode_utf8()
+        if text.find("\r\n\r\n") >= 0:
+            return text
+    return ""
+
+
+def _request_path(request: str) -> str:
+    first_end = request.find("\r\n")
+    if first_end < 0:
+        return ""
+    first = request[0:first_end].split(" ")
+    if len(first) != 3 or first[0] != "GET":
+        return ""
+    if first[2] != "HTTP/1.1" and first[2] != "HTTP/1.0":
+        return ""
+    path = first[1]
+    query = path.find("?")
+    if query >= 0:
+        path = path[0:query]
+    if path == "/":
+        return "index.html"
+    if path.find("/") == 0:
+        path = path[1:len(path)]
+    if path == "" or path.find("..") >= 0 or path.find("\\") >= 0 or path.find(":") >= 0:
+        return ""
+    return path
+
+
+def _content_type(path: str) -> str:
+    lower = path.lower()
+    if lower.find(".html") == len(lower) - 5:
+        return "text/html; charset=utf-8"
+    if lower.find(".css") == len(lower) - 4:
+        return "text/css; charset=utf-8"
+    if lower.find(".js") == len(lower) - 3:
+        return "text/javascript; charset=utf-8"
+    if lower.find(".json") == len(lower) - 5:
+        return "application/json; charset=utf-8"
+    if lower.find(".svg") == len(lower) - 4:
+        return "image/svg+xml"
+    if lower.find(".woff2") == len(lower) - 6:
+        return "font/woff2"
+    return "application/octet-stream"
+
+
+def _reload_hook() -> str:
+    return "<script>(function(){var v=\"\";setInterval(function(){fetch('/__tigr_dev/version',{cache:'no-store'}).then(function(r){return r.text();}).then(function(n){if(v&&v!==n)location.reload();v=n;}).catch(function(){});},1000);})();</script>"
+
+
+def _write_response(conn: Conn, status: str, content_type: str, body: list[u8], extra: str = "") -> None:
+    if len(body) > WEB_DEV_MAX_RESPONSE:
+        status = "413 Payload Too Large"
+        content_type = "text/plain; charset=utf-8"
+        body = "response too large".encode_utf8z()
+    length = len(body)
+    if length > 0:
+        length -= 1
+    header = "HTTP/1.1 " + status + "\r\nContent-Type: " + content_type + "\r\nContent-Length: " + str(length) + "\r\nCache-Control: no-store\r\nConnection: close\r\n" + extra + "\r\n"
+    conn.write_text(header)
+    if length > 0:
+        conn.write(body, 0, length)
+
+
+def _serve(conn: Conn, directory: str, reload_enabled: bool) -> None:
+    request = _read_request(conn)
+    path = _request_path(request)
+    if path == "":
+        _write_response(conn, "400 Bad Request", "text/plain; charset=utf-8", "bad request".encode_utf8z())
+        conn.close()
+        return
+    if path == "__tigr_dev/diagnostics.json" or path == "__tigr_dev/version":
+        index_path = directory + "/index.html"
+        data: list[u8] = []
+        if fs.exists(index_path):
+            data = _as_bytes(fs.read_bytes(index_path))
+        version = _fingerprint(data)
+        body_text = version if path == "__tigr_dev/version" else "{\"schema\":\"tigr-web-dev/1\",\"mode\":\"development\",\"reload\":" + ("true" if reload_enabled else "false") + ",\"version\":\"" + _json_string(version) + "\"}"
+        _write_response(conn, "200 OK", "text/plain; charset=utf-8" if path.endswith("version") else "application/json; charset=utf-8", body_text.encode_utf8z())
+        conn.close()
+        return
+    full = directory + "/" + path
+    if not fs.exists(full):
+        _write_response(conn, "404 Not Found", "text/plain; charset=utf-8", "not found".encode_utf8z())
+        conn.close()
+        return
+    body = _as_bytes(fs.read_bytes(full))
+    if reload_enabled and path.lower().find(".html") == len(path) - 5:
+        text = body.decode_utf8()
+        close = text.lower().find("</body>")
+        hook = _reload_hook()
+        if close >= 0:
+            text = text[0:close] + hook + text[close:len(text)]
+        else:
+            text = text + hook
+        body = text.encode_utf8z()
+    _write_response(conn, "200 OK", _content_type(path), body)
+    conn.close()
+
+
+def web_dev_main(directory: str, port: int = WEB_DEV_DEFAULT_PORT, reload_enabled: bool = True) -> None:
+    listener = listen("127.0.0.1:" + str(port), 32)
+    if listener.err != 0:
+        raise OSError("cannot listen on 127.0.0.1:" + str(port))
+    print("TIGR WEB DEV LISTENING http://127.0.0.1:" + str(port) + "/")
+    while not listener.closed:
+        conn = listener.accept()
+        if conn.err == 0:
+            _serve(conn, directory, reload_enabled)
+        else:
+            break
+    listener.close()
+
+
+port = WEB_DEV_DEFAULT_PORT
+directory = "."
+reload_enabled = True
+if len(sys.argv) > 1:
+    directory = sys.argv[1]
+if len(sys.argv) > 2:
+    port = int(sys.argv[2])
+if len(sys.argv) > 3 and sys.argv[3] == "--no-reload":
+    reload_enabled = False
+web_dev_main(directory, port, reload_enabled)

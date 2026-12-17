@@ -1,0 +1,158 @@
+"""Tigr-native MCP stdio wrapper for a browser WebMcpBridge.
+
+Run from a debug profile. The browser page must call
+`WebDocument.debug_inspector("ws://127.0.0.1:PORT/debug?token=TOKEN")` when
+token authentication is enabled.
+"""
+
+import sys
+from mcp_stdin import prepare_input, read_byte
+from tigr_json import parse_object
+from daomaiui.debug.snapshot import dui_debug_json_str
+from daomaiui.web.bridge import WebMcpBridge
+
+
+_TOOLS = '{"tools":[{"name":"ui.inspect_tree","description":"Inspect the Web DOM tree.","inputSchema":{"type":"object"}},{"name":"ui.accessibility_tree","description":"Inspect bounded Web roles, accessible names, states and tab/panel relationships.","inputSchema":{"type":"object"}},{"name":"ui.screenshot","description":"Return the bounded tigr-ui-screenshot/1 DOM screenshot schema; pixel capture is adapter-owned.","inputSchema":{"type":"object"}},{"name":"ui.inspect_node","description":"Inspect one Web node by selector or data-tigr-id.","inputSchema":{"type":"object"}},{"name":"ui.pick","description":"Pick a Web node at viewport coordinates.","inputSchema":{"type":"object"}},{"name":"ui.click","description":"Click a Web node by selector or data-tigr-id.","inputSchema":{"type":"object"}},{"name":"ui.type","description":"Set a text control value and dispatch input/change.","inputSchema":{"type":"object"}},{"name":"ui.key","description":"Dispatch a bounded keyboard keydown/keyup pair to a Web node.","inputSchema":{"type":"object"}},{"name":"ui.touch","description":"Dispatch a bounded touch pointer down/up pair to a Web node or viewport point.","inputSchema":{"type":"object"}},{"name":"ui.drag","description":"Dispatch a bounded pointer drag between two viewport points.","inputSchema":{"type":"object"}},{"name":"ui.wait","description":"Wait up to 5 seconds for an animation or async UI transition.","inputSchema":{"type":"object"}},{"name":"ui.stress","description":"Repeat a bounded click, key or touch action up to 1000 times.","inputSchema":{"type":"object"}},{"name":"ui.scroll","description":"Scroll a Web node or the document.","inputSchema":{"type":"object"}},{"name":"ui.highlight","description":"Highlight a Web node.","inputSchema":{"type":"object"}},{"name":"ui.clear_highlight","description":"Clear Web highlights.","inputSchema":{"type":"object"}},{"name":"ui.watch_events","description":"Read the bounded Web event trace.","inputSchema":{"type":"object"}}]}'
+
+
+def _result(ident: str, body: str) -> str:
+    return '{"jsonrpc":"2.0","id":' + ident + ',"result":' + body + "}"
+
+
+def _error(ident: str, code: int, message: str) -> str:
+    return '{"jsonrpc":"2.0","id":' + ident + ',"error":{"code":' + str(code) + ',"message":' + dui_debug_json_str(message) + "}}"
+
+
+def _string(line: str, key: str) -> str:
+    marker = '"' + key + '":"'
+    at = line.find(marker)
+    if at < 0:
+        return ""
+    i = at + len(marker)
+    out = ""
+    while i < len(line):
+        ch = line[i:i + 1]
+        if ch == '"':
+            return out
+        if ch == "\\" and i + 1 < len(line):
+            out = out + line[i + 1:i + 2]
+            i += 2
+        else:
+            out = out + ch
+            i += 1
+    return ""
+
+
+def _value(line: str, key: str, default: str = "null") -> str:
+    marker = '"' + key + '":'
+    at = line.find(marker)
+    if at < 0:
+        return default
+    start = at + len(marker)
+    if start < len(line) and line[start:start + 1] == '"':
+        end = line.find('"', start + 1)
+        if end >= 0:
+            return line[start:end + 1]
+    end = line.find(',', start)
+    if end < 0:
+        end = line.find('}', start)
+    if end < 0:
+        return default
+    return line[start:end].strip()
+
+
+def _object(line: str, key: str) -> str:
+    marker = '"' + key + '":'
+    at = line.find(marker)
+    if at < 0:
+        return "{}"
+    start = line.find("{", at + len(marker))
+    if start < 0:
+        return "{}"
+    depth = 0
+    quoted = False
+    escaped = False
+    i = start
+    while i < len(line):
+        ch = line[i:i + 1]
+        if quoted:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                quoted = False
+        elif ch == '"':
+            quoted = True
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return line[start:i + 1]
+        i += 1
+    return "{}"
+
+
+def _handle(line: str, bridge: WebMcpBridge) -> str:
+    if len(line) == 0 or len(line) > 65536:
+        return _error("null", -32700, "parse error")
+    request = parse_object(line, 65536, 32)
+    if request.error_code != 0:
+        return _error("null", -32700, "parse error")
+    if not request.has("id"):
+        return ""
+    ident = request.raw("id", "null")
+    method = request.text("method", "")
+    if method == "initialize":
+        return _result(ident, '{"protocolVersion":"2025-06-18","capabilities":{"tools":{}},"serverInfo":{"name":"daomaiui-web-debug","version":"1"}}')
+    if method == "ping":
+        return _result(ident, "{}")
+    if method == "tools/list":
+        return _result(ident, _TOOLS)
+    if method != "tools/call":
+        return _error(ident, -32601, "method not found")
+    params = parse_object(request.raw("params", "{}"), 65536, 32)
+    if params.error_code != 0:
+        return _error(ident, -32602, "invalid tools/call params")
+    name = params.text("name", "")
+    allowed = name == "ui.inspect_tree" or name == "ui.accessibility_tree" or name == "ui.screenshot" or name == "ui.inspect_node" or name == "ui.pick" or name == "ui.click" or name == "ui.type" or name == "ui.key" or name == "ui.touch" or name == "ui.drag" or name == "ui.wait" or name == "ui.stress" or name == "ui.scroll" or name == "ui.highlight" or name == "ui.clear_highlight" or name == "ui.watch_events"
+    if not allowed:
+        return _error(ident, -32602, "unknown Web inspector tool")
+    arguments = params.raw("arguments", "{}")
+    command = '{"id":' + ident + ',"tool":' + dui_debug_json_str(name) + ',"arguments":' + arguments + "}"
+    response = bridge.request(command)
+    if response == "":
+        return _result(ident, '{"content":[{"type":"text","text":"browser debug bridge disconnected"}],"isError":true}')
+    return _result(ident, '{"content":[{"type":"text","text":' + dui_debug_json_str(response) + "}]}")
+
+
+port = 8765
+token = ""
+origin = ""
+if len(sys.argv) > 1:
+    port = int(sys.argv[1])
+if len(sys.argv) > 2:
+    token = sys.argv[2]
+    if token.find("http://") == 0 or token.find("https://") == 0:
+        origin = token
+        token = ""
+if len(sys.argv) > 3:
+    origin = sys.argv[3]
+bridge = WebMcpBridge(port, token, origin)
+prepare_input()
+frame: list[u8] = []
+while True:
+    byte = read_byte()
+    if byte < 0:
+        bridge.close()
+        break
+    if byte == 10:
+        frame.append(u8(0))
+        line = frame.decode_utf8().strip()
+        reply = _handle(line, bridge)
+        if reply != "":
+            print(reply)
+        frame = []
+    elif len(frame) < 65536:
+        frame.append(u8(byte))

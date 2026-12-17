@@ -1,28 +1,43 @@
 from daomaiui import WebDocument
-from daomaiui.view import view_page, view_text, view_link, view_form, view_input, view_button, view_add, view_render_web, view_render_native
+from daomaiui.view import view_page, view_text, view_link, view_form, view_input, view_button, view_checkbox, view_textarea, view_select, view_tabs, view_slider, view_progress, view_add, view_set_id, view_set_role, view_style, view_render_web, view_render_native
 from daomaiui.core.context import Ui
 from daomaiui.core.types import UiInput
 
 
 root = view_page("Users")
-text_node = view_text("Manage users")
-view_add(root, text_node)
-help_node = view_link("Help", "/help")
-view_add(root, help_node)
+view_set_id(root, "users-page")
+view_set_role(root, "main")
+view_style(root, "#fff", "#20304a", 8, 1, 6)
+heading = view_text("Manage users")
+view_set_id(heading, "users-heading")
+view_style(heading, "#112233", "", 4, 0, 2, 16, 600)
+view_add(root, heading)
+view_add(root, view_link("Help", "/help"))
 form = view_form("/users", "post")
-name_node = view_input("name", "Ada & Grace", True)
-view_add(form, name_node)
-save_node = view_button("Save", True)
-view_add(form, save_node)
+view_add(form, view_input("name", "Ada & Grace", True))
+view_add(form, view_button("Save", True))
+view_add(form, view_checkbox("enabled", "Enabled", True))
+view_add(form, view_textarea("notes", "Hello"))
+view_add(form, view_select("role", ["Admin", "Viewer"], 1))
+view_add(root, view_tabs(["Users", "Settings"], 0))
+view_add(root, view_slider("Volume", 40, 0, 100))
+view_add(root, view_progress(40, 100, "Import"))
 view_add(root, form)
 
 doc = WebDocument("Users")
 view_render_web(root, doc)
 html = doc.render_html()
-assert html.find("<h1>Users</h1>") >= 0, "shared page did not render"
+assert html.find("<h1") >= 0 and html.find(">Users</h1>") >= 0, "shared page did not render"
+assert html.find("data-tigr-id=\"users-page\"") >= 0 and html.find("role=\"main\"") >= 0, "shared identity did not render"
+assert html.find("data-tigr-view-kind=\"page\"") >= 0 and html.find("data-tigr-view-kind=\"slider\"") >= 0, "shared view kind mapping did not render"
 assert html.find("href=\"/help\"") >= 0, "shared link did not render"
 assert html.find("method=\"post\"") >= 0 and html.find("type=\"submit\"") >= 0, "shared form did not render"
 assert html.find("Ada &amp; Grace") >= 0, "shared input was not escaped"
+assert html.find("type=\"checkbox\"") >= 0 and html.find("<textarea") >= 0, "shared controls did not render"
+assert html.find("role=\"combobox\"") >= 0 and html.find("role=\"tablist\"") >= 0, "shared composites did not render"
+assert html.find("type=\"range\"") >= 0 and html.find("role=\"slider\"") >= 0 and html.find("role=\"progressbar\"") >= 0, "shared slider/progress did not render"
+assert html.find('data-tigr-id="users-page"') >= 0 and html.find('style="color:#fff;background:#20304a;border-radius:8px;border-width:1px;padding:6px"') >= 0, "shared root style did not render"
+assert html.find('data-tigr-id="users-heading"') >= 0 and html.find('style="color:#112233;border-radius:4px;padding:2px;font-size:16px;font-weight:600"') >= 0, "shared child style did not render"
 
 ui = Ui()
 inp = UiInput()
@@ -31,4 +46,5 @@ inp.screen_h = 480
 ui.begin_frame(inp)
 view_render_native(root, ui)
 ui.end_frame()
+assert ui.style.col_text != 0xFF112233 and ui.style.col_widget != 0xFF20304A and ui.style.radius_pt != 8, "native shared style leaked after render"
 print("ALL SHARED VIEW CHECKS PASSED")

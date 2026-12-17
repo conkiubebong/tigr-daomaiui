@@ -1,0 +1,40 @@
+"""Small zero-JS/enhanced Web MCP example.
+
+The same semantic page can be served without JavaScript or with explicit
+progressive enhancement. The debug bridge is compiled only for ui-debug.
+"""
+
+import fs
+import sys
+from daomaiui import WebDocument, WebStyle, WEB_MODE_SERVER, WEB_MODE_ENHANCED, web_write_assets
+
+
+output = sys.argv[1] if len(sys.argv) > 1 else "dist"
+mode = WEB_MODE_SERVER
+#if feature("web")
+mode = WEB_MODE_ENHANCED
+#endif
+page = WebDocument("DaoMaiUI Web MCP example", mode)
+style = WebStyle(".primary")
+style.color = "#fff"
+style.background = "#4f6bff"
+style.radius_px = 8
+style.padding_px = 8
+page.style(".primary", style)
+page.skip_link("Skip to content", "#main")
+page.text("Web MCP example", "h1", "title")
+page.text("This page keeps links and forms usable with JavaScript disabled.", "p", "intro")
+page.form_begin("/save", "post")
+page.label("Name", "name-label")
+page.input("name", "Ada", "text", True, "asset-name")
+page.button("Save", True, "primary", "save-button")
+page.form_end()
+page.live_region("Ready")
+#if feature("ui-debug")
+page.debug_inspector("ws://127.0.0.1:8765/debug")
+#endif
+if mode == WEB_MODE_ENHANCED:
+    page.enhance("animation")
+    page.enhance("keyboard")
+web_write_assets(page, output, "index")
+print("web-mcp example written: " + output)

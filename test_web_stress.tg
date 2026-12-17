@@ -1,0 +1,35 @@
+from daomaiui import WebDocument, WebStyle, WEB_MODE_ENHANCED, WebStateStore, WebRouter
+
+
+# Long enough to expose retained per-render state while remaining a bounded CI
+# smoke. The PowerShell gate also enforces a wall-clock and working-set budget.
+iterations = 10000
+state = WebStateStore()
+router = WebRouter("/", 32, 64)
+router.add("/", "home")
+router.add("/users", "users")
+i = 0
+while i < iterations:
+    page = WebDocument("Stress", WEB_MODE_ENHANCED)
+    style = WebStyle(".card")
+    style.radius_px = 8
+    style.padding_px = 12
+    page.style(".card", style)
+    page.text("Iteration " + str(i), "main", "stress-main")
+    page.loading("Ready", "stress-status")
+    page.enhance("animation")
+    page.enhance("error-boundary")
+    page.state("iteration", str(i))
+    page.render_css()
+    html = page.render_html("stress.css", "stress.js")
+    assert html.find("tigr-enhance") >= 0, "enhanced metadata missing"
+    state.set("iteration", str(i))
+    state.begin_optimistic("pending", str(i))
+    state.rollback(state.revision)
+    router.navigate("/users")
+    router.back()
+    i += 1
+
+assert len(router.history) <= 32, "router history exceeded budget"
+assert len(state.keys) <= 256, "state keys exceeded budget"
+print("WEB RUNTIME STRESS PASSED (" + str(iterations) + " iterations)")

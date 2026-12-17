@@ -1,0 +1,86 @@
+# Backend-neutral state and optimistic transaction primitives.
+WEB_STATE_MAX_KEYS = 256
+WEB_STATE_MAX_KEY_LENGTH = 128
+WEB_STATE_MAX_VALUE_LENGTH = 4096
+
+
+class WebStateStore:
+    """Small deterministic key/value store shared by native and Web handlers.
+
+    Values are strings so the server renderer, browser bridge and native app can
+    serialize the same state without an implicit JSON/runtime dependency.
+    """
+    keys: list[str]
+    values: list[str]
+    revision: int
+    pending: bool
+    pending_revision: int
+    pending_key: str
+    pending_before: str
+
+    def __init__(self):
+        self.keys = []
+        self.values = []
+        self.revision = 0
+        self.pending = False
+        self.pending_revision = 0
+        self.pending_key = ""
+        self.pending_before = ""
+
+    def _index(self, key: str) -> int:
+        i = 0
+        while i < len(self.keys):
+            if self.keys[i] == key:
+                return i
+            i += 1
+        return -1
+
+    def has(self, key: str) -> bool:
+        return self._index(key) >= 0
+
+    def get(self, key: str, fallback: str = "") -> str:
+        at = self._index(key)
+        if at < 0:
+            return fallback
+        return self.values[at]
+
+    def set(self, key: str, value: str) -> int:
+        if len(key) > WEB_STATE_MAX_KEY_LENGTH:
+            key = key[0:WEB_STATE_MAX_KEY_LENGTH]
+        if len(value) > WEB_STATE_MAX_VALUE_LENGTH:
+            value = value[0:WEB_STATE_MAX_VALUE_LENGTH]
+        at = self._index(key)
+        if at < 0:
+            if len(self.keys) >= WEB_STATE_MAX_KEYS:
+                return self.revision
+            self.keys.append(key)
+            self.values.append(value)
+        else:
+            self.values[at] = value
+        self.revision += 1
+        return self.revision
+
+    def begin_optimistic(self, key: str, value: str) -> int:
+        self.pending_key = key
+        self.pending_before = self.get(key)
+        self.pending_revision = self.set(key, value)
+        self.pending = True
+        return self.pending_revision
+
+    def commit(self, revision: int) -> bool:
+        if not self.pending or revision != self.pending_revision:
+            return False
+        self.pending = False
+        self.pending_key = ""
+        self.pending_before = ""
+        return True
+
+    def rollback(self, revision: int) -> bool:
+        if not self.pending or revision != self.pending_revision:
+            return False
+        self.set(self.pending_key, self.pending_before)
+        self.pending = False
+        self.pending_key = ""
+        self.pending_before = ""
+        return True
+

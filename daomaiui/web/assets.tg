@@ -3,6 +3,139 @@
 import fs
 from daomaiui.web.server import WebDocument, web_escape_attr
 from daomaiui.web.enhance import web_enhancement_js
+#if feature("web-hash")
+from sha256 import sha256_hex
+#endif
+
+
+#if feature("web-hash")
+def _asset_hash(value: str) -> str:
+    raw: list[u8] = value.encode_utf8z()
+    data: list[int] = []
+    i = 0
+    while i + 1 < len(raw):
+        data.append(int(raw[i]))
+        i += 1
+    return sha256_hex(data)
+#else
+def _asset_hash(value: str) -> str:
+    return ""
+#endif
+
+
+#if feature("web-hash")
+def _asset_hash_bytes(value: list[int]) -> str:
+    return sha256_hex(value)
+#else
+def _asset_hash_bytes(value: list[int]) -> str:
+    return ""
+#endif
+
+
+def _manifest_string(value: str) -> str:
+    return value.replace("\\", "\\\\").replace('"', '\\"').replace("\r", "\\r").replace("\n", "\\n")
+
+
+def _manifest_caps(names: list[str]) -> str:
+    out = "["
+    i = 0
+    while i < len(names):
+        if i > 0:
+            out = out + ","
+        out = out + "\"" + _manifest_string(names[i]) + "\""
+        i += 1
+    return out + "]"
+
+
+def _capability_known(name: str) -> bool:
+    """Return whether the emitter has a runtime implementation for a name."""
+    if name == "partial-navigation" or name == "animation" or name == "drag-drop" or name == "optimistic-update":
+        return True
+    if name == "tabs" or name == "virtual-list" or name == "state" or name == "realtime":
+        return True
+    if name == "keyboard" or name == "dialog" or name == "network-status" or name == "upload" or name == "error-boundary":
+        return True
+#if feature("ui-debug")
+    if name == "debug-inspector":
+        return True
+#endif
+    return False
+
+
+def _capability_enabled(doc: WebDocument, name: str) -> bool:
+    """Return whether a requested capability emits executable runtime code."""
+    if not _capability_known(name):
+        return False
+    if name == "realtime":
+        return doc.realtime_url != ""
+    return True
+
+
+def _manifest_capability_subset(doc: WebDocument, enabled: bool) -> str:
+    """Serialize enabled or unavailable requested capabilities deterministically."""
+    out = "["
+    wrote = False
+    i = 0
+    while i < len(doc.enhancements):
+        name = doc.enhancements[i]
+        active = _capability_enabled(doc, name)
+        if (active and enabled) or ((not active) and (not enabled)):
+            if wrote:
+                out = out + ","
+            out = out + "\"" + _manifest_string(name) + "\""
+            wrote = True
+        i += 1
+    return out + "]"
+
+
+def _manifest_assets(doc: WebDocument) -> str:
+    out = "["
+    i = 0
+    while i < len(doc.asset_urls):
+        if i > 0:
+            out = out + ","
+        out = (out + "{\"kind\":\"" + _manifest_string(doc.asset_kinds[i]) + "\",\"url\":\""
+            + _manifest_string(doc.asset_urls[i]) + "\"")
+        if doc.asset_sources[i] != "":
+            out = out + ",\"file\":true,\"bytes\":" + str(doc.asset_sizes[i])
+            if doc.asset_hashes[i] != "":
+                out = out + ",\"integrity\":\"sha256-" + doc.asset_hashes[i] + "\""
+        out = out + "}"
+        i += 1
+    return out + "]"
+
+
+def _runtime_source_map(js_name: str, js: str) -> str:
+    """Emit a deterministic file-level source map for the generated runtime.
+
+    The enhancement runtime is assembled from one DaoMaiUI source module, so
+    every generated line is intentionally mapped to that module's first line.
+    This gives browser tooling a stable source identity without claiming
+    widget-level mappings that the string-based emitter does not possess.
+    """
+    lines = js.split("\n")
+    mappings = ""
+    i = 0
+    while i < len(lines):
+        if i > 0:
+            mappings = mappings + ";"
+        mappings = mappings + "AAAA"
+        i += 1
+    return ("{\"version\":3,\"file\":\"" + _manifest_string(js_name)
+        + "\",\"sources\":[\"daomaiui/web/enhance.tg\"],\"names\":[],\"mappings\":\""
+        + mappings + "\"}")
+
+
+def _copy_local_assets(doc: WebDocument, directory: str) -> None:
+    """Copy declared flat local assets into the caller-owned bundle directory."""
+    i = 0
+    while i < len(doc.asset_sources):
+        if doc.asset_sources[i] != "":
+            data = fs.read_bytes(doc.asset_sources[i])
+            fs.write_bytes(directory + "/" + doc.asset_urls[i], data)
+            doc.asset_sizes[i] = len(data)
+            doc.asset_hashes[i] = _asset_hash_bytes(data)
+        i += 1
 
 
 def web_write_assets(doc: WebDocument, directory: str, stem: str = "index") -> None:
@@ -14,11 +147,45 @@ def web_write_assets(doc: WebDocument, directory: str, stem: str = "index") -> N
     css_name = stem + ".css"
     html_name = stem + ".html"
     js_name = stem + ".js"
-    fs.write_text(directory + "/" + css_name, doc.render_css())
+    map_name = js_name + ".map"
+    manifest_name = stem + ".manifest.json"
+    css_text = doc.render_css()
+    fs.write_text(directory + "/" + css_name, css_text)
     js = ""
     if doc.mode != 0:
-        js = web_enhancement_js(doc.enhancements)
+        js = web_enhancement_js(doc.enhancements, doc.realtime_url, doc.debug_url)
     if js != "":
+        js = js + "//# sourceMappingURL=" + map_name + "\n"
         fs.write_text(directory + "/" + js_name, js)
+        fs.write_text(directory + "/" + map_name, _runtime_source_map(js_name, js))
     js_href = js_name if js != "" else ""
-    fs.write_text(directory + "/" + html_name, doc.render_html(css_name, js_href))
+    html_text = doc.render_html(css_name, js_href)
+    fs.write_text(directory + "/" + html_name, html_text)
+    _copy_local_assets(doc, directory)
+    mode = "enhanced" if doc.mode != 0 else "server"
+    js_value = "\"" + _manifest_string(js_name) + "\"" if js != "" else "null"
+    files = "[{\"role\":\"html\",\"path\":\"" + _manifest_string(html_name) + "\"},{\"role\":\"css\",\"path\":\"" + _manifest_string(css_name) + "\"}"
+    if js != "":
+        files = files + ",{\"role\":\"runtime\",\"path\":\"" + _manifest_string(js_name) + "\"},{\"role\":\"source-map\",\"path\":\"" + _manifest_string(map_name) + "\"}"
+    i = 0
+    while i < len(doc.asset_sources):
+        if doc.asset_sources[i] != "":
+            files = files + ",{\"role\":\"asset\",\"path\":\"" + _manifest_string(doc.asset_urls[i]) + "\"}"
+        i += 1
+    files = files + ",{\"role\":\"manifest\",\"path\":\"" + _manifest_string(manifest_name) + "\"}]"
+    requested_caps = _manifest_caps(doc.enhancements)
+    enabled_caps = _manifest_capability_subset(doc, True)
+    unavailable_caps = _manifest_capability_subset(doc, False)
+    manifest = ("{\"schema\":\"tigr-web-manifest/1\",\"runtime\":{\"name\":\"daomaiui-web\",\"version\":\"1\",\"mode\":\"" + mode + "\"},\"mode\":\"" + mode
+        + "\",\"html\":\"" + _manifest_string(html_name) + "\",\"css\":\"" + _manifest_string(css_name) + "\",\"js\":" + js_value
+        + ",\"files\":" + files + ",\"capabilities\":" + requested_caps + ",\"source_map\":" + (("\"" + _manifest_string(map_name) + "\"") if js != "" else "null") + ",\"diagnostics\":{\"server_fallback\":true,\"enhanced_runtime\":"
+        + ("true" if js != "" else "false") + ",\"capability_count\":" + str(len(doc.enhancements)) + ",\"requested\":" + requested_caps + ",\"enabled\":" + enabled_caps + ",\"unavailable\":" + unavailable_caps + "},\"assets\":" + _manifest_assets(doc) + "}")
+#if feature("web-hash")
+    integrity = ",\"integrity\":{\"html\":\"sha256-" + _asset_hash(html_text) + "\",\"css\":\"sha256-" + _asset_hash(css_text) + "\""
+    if js != "":
+        integrity = integrity + ",\"js\":\"sha256-" + _asset_hash(js) + "\""
+        integrity = integrity + ",\"source_map\":\"sha256-" + _asset_hash(_runtime_source_map(js_name, js)) + "\""
+    integrity = integrity + "}"
+    manifest = manifest[:-1] + integrity + "}"
+#endif
+    fs.write_text(directory + "/" + manifest_name, manifest)

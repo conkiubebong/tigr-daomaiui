@@ -7,7 +7,8 @@ fall back to the headless renderer when no X server is available.
 """
 
 from daomaiui.core.types import UiInput, DUI_EV_FOCUS
-from daomaiui.render.raster import UiFramebuffer
+from daomaiui.render.raster import UiFramebuffer, dui_render
+from daomaiui.core.types import UiDrawList
 
 @extern("C", dll="libdaomaiui_x11.so", name="dm_x11_open")
 def _dm_x11_open(title: list[u8], width: i32, height: i32) -> int: pass
@@ -109,3 +110,15 @@ class UiWindow:
     def present(self, fb: UiFramebuffer):
         if self.handle != 0:
             _dm_x11_present(self.handle, fb.pix, i32(fb.w), i32(fb.h))
+
+    def render_and_present(self, fb: UiFramebuffer, draw: UiDrawList) -> bool:
+        """Rasterize the shared draw list and present it through the X11 shim."""
+        width = self.client_w()
+        height = self.client_h()
+        if self.handle == 0 or width <= 0 or height <= 0:
+            return False
+        if fb.w != width or fb.h != height:
+            fb.resize(width, height)
+        dui_render(fb, draw)
+        self.present(fb)
+        return True

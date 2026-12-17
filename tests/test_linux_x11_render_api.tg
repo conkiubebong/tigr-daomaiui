@@ -1,0 +1,9 @@
+from daomaiui.platform.linux_x11 import UiWindow
+from daomaiui.render.raster import UiFramebuffer
+from daomaiui.core.types import UiDrawList
+
+window = UiWindow()
+framebuffer = UiFramebuffer()
+draw = UiDrawList()
+assert not window.render_and_present(framebuffer, draw)
+print("LINUX X11 RENDER API CONTRACT PASSED")

@@ -6,6 +6,8 @@ bounded fixed-width integer event buffer, and the framebuffer is passed as the
 existing `0xAARRGGBB` pixel array.
 
 The shim does not claim Wayland, clipboard, IME or accessibility support yet.
+It forwards bounded X11 key symbols and printable ASCII text; full compose and
+IME handling remain outside this first backend.
 Callers must fall back to the headless framebuffer when `DISPLAY` is absent or
 `libX11.so.6` cannot open a display.
 

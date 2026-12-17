@@ -14,7 +14,8 @@ enum {
     DM_X11_WHEEL = 6,
     DM_X11_KEY_DOWN = 7,
     DM_X11_KEY_UP = 8,
-    DM_X11_FOCUS = 9
+    DM_X11_FOCUS = 9,
+    DM_X11_TEXT = 10
 };
 
 /* Return an opaque scalar handle, or 0 when DISPLAY/X11 is unavailable. */

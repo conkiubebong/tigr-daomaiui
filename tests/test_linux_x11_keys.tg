@@ -1,0 +1,10 @@
+from daomaiui.platform.linux_x11 import _x11_key, _x11_modifiers
+from daomaiui.core.types import DUI_KEY_ENTER, DUI_KEY_LEFT, DUI_KEY_F1
+from daomaiui.core.types import DUI_MOD_SHIFT, DUI_MOD_CTRL, DUI_MOD_ALT, DUI_MOD_CMD
+
+assert _x11_key(0xFF0D) == DUI_KEY_ENTER
+assert _x11_key(0xFF51) == DUI_KEY_LEFT
+assert _x11_key(0xFFBE) == DUI_KEY_F1
+assert _x11_key(97) == 65
+assert _x11_modifiers(1 | 4 | 8 | 64) == (DUI_MOD_SHIFT | DUI_MOD_CTRL | DUI_MOD_ALT | DUI_MOD_CMD)
+print("LINUX X11 KEY CONTRACT PASSED")

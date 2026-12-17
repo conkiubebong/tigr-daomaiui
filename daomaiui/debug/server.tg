@@ -167,11 +167,40 @@ class UiDebugServer:
             if len(c.data) > _MAX_REQUEST:
                 return False
             n = len(c.data)
-            if n < 4 or int(c.data[n - 4]) != 13 or int(c.data[n - 3]) != 10 or int(c.data[n - 2]) != 13 or int(c.data[n - 1]) != 10:
+            marker: list[u8] = [u8(13), u8(10), u8(13), u8(10)]
+            header_end = -1
+            i = 0
+            while i + 4 <= n:
+                if c.data[i] == marker[0] and c.data[i + 1] == marker[1] and c.data[i + 2] == marker[2] and c.data[i + 3] == marker[3]:
+                    header_end = i
+                    break
+                i += 1
+            if header_end < 0:
+                return True
+            content_length = 0
+            header_ascii: list[u8] = []
+            i = 0
+            while i < header_end:
+                header_ascii.append(c.data[i])
+                i += 1
+            header_ascii.append(u8(0))
+            header_text = header_ascii.decode_utf8().lower()
+            content_marker = "content-length:"
+            content_at = header_text.find(content_marker)
+            if content_at >= 0:
+                value_start = content_at + len(content_marker)
+                value_end = header_text.find("\r\n", value_start)
+                if value_end < 0:
+                    value_end = len(header_text)
+                content_length = int(header_text[value_start:value_end].strip())
+            if content_length < 0 or header_end + 4 + content_length > _MAX_REQUEST:
+                return False
+            if n < header_end + 4 + content_length:
                 return True
             text: list[u8] = []
             i = 0
-            while i < n:
+            total = header_end + 4 + content_length
+            while i < total:
                 b = int(c.data[i])
                 if b == 0 or b > 127:
                     return False                        # a request head is ASCII

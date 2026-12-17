@@ -6,9 +6,64 @@ keeps clipboard/IME/key-symbol translation out of the boundary; callers can
 fall back to the headless renderer when no X server is available.
 """
 
-from daomaiui.core.types import UiInput, DUI_EV_FOCUS
+from daomaiui.core.types import UiInput, DUI_EV_FOCUS, DUI_EV_KEY_DOWN, DUI_EV_KEY_UP
+from daomaiui.core.types import DUI_MOD_SHIFT, DUI_MOD_CTRL, DUI_MOD_ALT, DUI_MOD_CMD
+from daomaiui.core.types import DUI_KEY_TAB, DUI_KEY_ENTER, DUI_KEY_SPACE, DUI_KEY_ESCAPE
+from daomaiui.core.types import DUI_KEY_BACKSPACE, DUI_KEY_DELETE, DUI_KEY_LEFT, DUI_KEY_RIGHT
+from daomaiui.core.types import DUI_KEY_UP, DUI_KEY_DOWN, DUI_KEY_HOME, DUI_KEY_END
+from daomaiui.core.types import DUI_KEY_PAGE_UP, DUI_KEY_PAGE_DOWN, DUI_KEY_F1
+from daomaiui.core.types import DUI_KEY_SEMICOLON, DUI_KEY_EQUALS, DUI_KEY_COMMA, DUI_KEY_MINUS
+from daomaiui.core.types import DUI_KEY_PERIOD, DUI_KEY_SLASH, DUI_KEY_BACKTICK
+from daomaiui.core.types import DUI_KEY_LBRACKET, DUI_KEY_BACKSLASH, DUI_KEY_RBRACKET, DUI_KEY_QUOTE
 from daomaiui.render.raster import UiFramebuffer, dui_render
 from daomaiui.core.types import UiDrawList
+
+
+def _x11_modifiers(state: int) -> int:
+    modifiers: int = 0
+    if (state & 1) != 0:
+        modifiers = modifiers | DUI_MOD_SHIFT
+    if (state & 4) != 0:
+        modifiers = modifiers | DUI_MOD_CTRL
+    if (state & 8) != 0:
+        modifiers = modifiers | DUI_MOD_ALT
+    if (state & 64) != 0:
+        modifiers = modifiers | DUI_MOD_CMD
+    return modifiers
+
+
+def _x11_key(sym: int) -> int:
+    if sym >= 97 and sym <= 122:
+        return sym - 32
+    if (sym >= 48 and sym <= 57) or (sym >= 65 and sym <= 90):
+        return sym
+    named: list[int] = [0xFF09, DUI_KEY_TAB, 0xFF0D, DUI_KEY_ENTER,
+                        0xFF20, DUI_KEY_SPACE, 0xFF1B, DUI_KEY_ESCAPE,
+                        0xFF08, DUI_KEY_BACKSPACE, 0xFFFF, DUI_KEY_DELETE,
+                        0xFF51, DUI_KEY_LEFT, 0xFF53, DUI_KEY_RIGHT,
+                        0xFF52, DUI_KEY_UP, 0xFF54, DUI_KEY_DOWN,
+                        0xFF50, DUI_KEY_HOME, 0xFF57, DUI_KEY_END,
+                        0xFF55, DUI_KEY_PAGE_UP, 0xFF56, DUI_KEY_PAGE_DOWN,
+                        0xFFBE, DUI_KEY_F1]
+    i: int = 0
+    while i + 1 < len(named):
+        if sym == named[i]:
+            return named[i + 1]
+        i += 2
+    if sym >= 0xFFBE and sym <= 0xFFC9:
+        return DUI_KEY_F1 + sym - 0xFFBE
+    punctuation: list[int] = [0x003B, DUI_KEY_SEMICOLON, 0x003D, DUI_KEY_EQUALS,
+                              0x002C, DUI_KEY_COMMA, 0x002D, DUI_KEY_MINUS,
+                              0x002E, DUI_KEY_PERIOD, 0x002F, DUI_KEY_SLASH,
+                              0x0060, DUI_KEY_BACKTICK, 0x005B, DUI_KEY_LBRACKET,
+                              0x005C, DUI_KEY_BACKSLASH, 0x005D, DUI_KEY_RBRACKET,
+                              0x0027, DUI_KEY_QUOTE]
+    i = 0
+    while i + 1 < len(punctuation):
+        if sym == punctuation[i]:
+            return punctuation[i + 1]
+        i += 2
+    return 0
 
 @extern("C", dll="libdaomaiui_x11.so", name="dm_x11_open")
 def _dm_x11_open(title: list[u8], width: i32, height: i32) -> int: pass
@@ -101,6 +156,14 @@ class UiWindow:
                 inp.pointer_button(int(events[base + 1]), False)
             elif kind == 6:
                 inp.wheel(int(events[base + 1]), int(events[base + 2]))
+            elif kind == 7 or kind == 8:
+                inp.modifiers = _x11_modifiers(int(events[base + 2]))
+                key = _x11_key(int(events[base + 1]))
+                if key != 0:
+                    inp.key(key, kind == 7)
+            elif kind == 10:
+                if int(events[base + 1]) >= 32 and int(events[base + 1]) <= 126:
+                    inp.text(chr(int(events[base + 1])))
             elif kind == 9:
                 inp.focused = events[base + 1] != i32(0)
                 inp.push_event(DUI_EV_FOCUS, int(events[base + 1]), 0, 0)

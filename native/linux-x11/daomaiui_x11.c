@@ -159,12 +159,25 @@ int32_t dm_x11_poll(uint64_t handle, int32_t timeout_ms, int32_t *events, int32_
                 break;
             }
             case KeyPress:
-                count = record_event(events, capacity, count, DM_X11_KEY_DOWN,
-                                     event.xkey.keycode, event.xkey.state, 0, 0);
+                {
+                    KeySym sym = XLookupKeysym(&event.xkey, 0);
+                    count = record_event(events, capacity, count, DM_X11_KEY_DOWN,
+                                         (int32_t)sym, event.xkey.state, 0, 0);
+                    char text[8] = {0};
+                    int text_len = XLookupString(&event.xkey, text,
+                                                 (int)sizeof(text) - 1, NULL, NULL);
+                    if (text_len == 1 && (unsigned char)text[0] >= 32 &&
+                        (unsigned char)text[0] <= 126)
+                        count = record_event(events, capacity, count, DM_X11_TEXT,
+                                             (unsigned char)text[0], 0, 0, 0);
+                }
                 break;
             case KeyRelease:
-                count = record_event(events, capacity, count, DM_X11_KEY_UP,
-                                     event.xkey.keycode, event.xkey.state, 0, 0);
+                {
+                    KeySym sym = XLookupKeysym(&event.xkey, 0);
+                    count = record_event(events, capacity, count, DM_X11_KEY_UP,
+                                         (int32_t)sym, event.xkey.state, 0, 0);
+                }
                 break;
             case FocusIn:
                 count = record_event(events, capacity, count, DM_X11_FOCUS, 1, 0, 0, 0);

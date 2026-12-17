@@ -1,0 +1,7 @@
+from daomaiui.platform.macos import UiWindow
+
+
+window = UiWindow()
+assert window.handle == 0
+assert not window.is_open
+print("macos_platform_compile: ok")

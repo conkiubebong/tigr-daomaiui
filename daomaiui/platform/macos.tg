@@ -1,0 +1,149 @@
+"""Native macOS window adapter backed by the small Cocoa shim.
+
+The ABI is scalar-only: an opaque window handle, fixed eight-integer event
+records, and the shared 0xAARRGGBB framebuffer. Cocoa objects never cross the
+Tigr boundary, which keeps the UI module portable and easy to compile for both
+macOS architectures.
+"""
+
+from daomaiui.core.types import UiInput, DUI_EV_FOCUS
+from daomaiui.core.types import DUI_MOD_SHIFT, DUI_MOD_CTRL, DUI_MOD_ALT, DUI_MOD_CMD
+from daomaiui.core.types import DUI_KEY_TAB, DUI_KEY_ENTER, DUI_KEY_SPACE, DUI_KEY_ESCAPE
+from daomaiui.core.types import DUI_KEY_BACKSPACE, DUI_KEY_DELETE, DUI_KEY_LEFT, DUI_KEY_RIGHT
+from daomaiui.core.types import DUI_KEY_UP, DUI_KEY_DOWN, DUI_KEY_HOME, DUI_KEY_END
+from daomaiui.core.types import DUI_KEY_PAGE_UP, DUI_KEY_PAGE_DOWN, DUI_KEY_F1
+from daomaiui.render.raster import UiFramebuffer, dui_render
+from daomaiui.core.types import UiDrawList
+
+
+def _mac_modifiers(flags: int) -> int:
+    modifiers: int = 0
+    if (flags & 0x20000) != 0: modifiers = modifiers | DUI_MOD_SHIFT
+    if (flags & 0x40000) != 0: modifiers = modifiers | DUI_MOD_CTRL
+    if (flags & 0x80000) != 0: modifiers = modifiers | DUI_MOD_ALT
+    if (flags & 0x100000) != 0: modifiers = modifiers | DUI_MOD_CMD
+    return modifiers
+
+
+def _mac_key(code: int) -> int:
+    if code == 48: return DUI_KEY_TAB
+    if code == 36: return DUI_KEY_ENTER
+    if code == 49: return DUI_KEY_SPACE
+    if code == 53: return DUI_KEY_ESCAPE
+    if code == 51: return DUI_KEY_BACKSPACE
+    if code == 117: return DUI_KEY_DELETE
+    if code == 123: return DUI_KEY_LEFT
+    if code == 124: return DUI_KEY_RIGHT
+    if code == 125: return DUI_KEY_DOWN
+    if code == 126: return DUI_KEY_UP
+    if code == 115: return DUI_KEY_HOME
+    if code == 119: return DUI_KEY_END
+    if code == 116: return DUI_KEY_PAGE_UP
+    if code == 121: return DUI_KEY_PAGE_DOWN
+    if code == 122: return DUI_KEY_F1
+    if code >= 0 and code <= 25: return 65 + code
+    if code >= 18 and code <= 29: return 48 + code - 18
+    return 0
+
+
+@extern("C", dll="libdaomaiui_macos.dylib", name="dm_macos_open")
+def _dm_macos_open(title: list[u8], width: i32, height: i32) -> int: pass
+
+@extern("C", dll="libdaomaiui_macos.dylib", name="dm_macos_close")
+def _dm_macos_close(handle: int) -> None: pass
+
+@extern("C", dll="libdaomaiui_macos.dylib", name="dm_macos_poll")
+def _dm_macos_poll(handle: int, timeout_ms: i32, events: list[i32], capacity: i32) -> i32: pass
+
+@extern("C", dll="libdaomaiui_macos.dylib", name="dm_macos_present")
+def _dm_macos_present(handle: int, pixels: list[int], width: i32, height: i32) -> i32: pass
+
+@extern("C", dll="libdaomaiui_macos.dylib", name="dm_macos_set_title")
+def _dm_macos_set_title(handle: int, title: list[u8]) -> i32: pass
+
+@extern("C", dll="libdaomaiui_macos.dylib", name="dm_macos_width")
+def _dm_macos_width(handle: int) -> i32: pass
+
+@extern("C", dll="libdaomaiui_macos.dylib", name="dm_macos_height")
+def _dm_macos_height(handle: int) -> i32: pass
+
+
+class UiWindow:
+    handle: int
+    is_open: bool
+
+    def __init__(self):
+        self.handle = 0
+        self.is_open = False
+
+    def open(self, title: str, width_pt: int, height_pt: int) -> bool:
+        if self.is_open: return False
+        encoded_title: list[u8] = title.encode_utf8z()
+        self.handle = _dm_macos_open(encoded_title, i32(width_pt), i32(height_pt))
+        if self.handle == 0: return False
+        self.is_open = True
+        return True
+
+    def close(self):
+        if self.handle != 0: _dm_macos_close(self.handle)
+        self.handle = 0
+        self.is_open = False
+
+    def set_title(self, title: str):
+        if self.handle != 0:
+            encoded_title: list[u8] = title.encode_utf8z()
+            _dm_macos_set_title(self.handle, encoded_title)
+
+    def client_w(self) -> int:
+        return int(_dm_macos_width(self.handle)) if self.handle != 0 else 0
+
+    def client_h(self) -> int:
+        return int(_dm_macos_height(self.handle)) if self.handle != 0 else 0
+
+    def poll(self, inp: UiInput, wait_ms: int) -> bool:
+        if self.handle == 0: return False
+        events: list[i32] = []
+        while len(events) < 256: events.append(i32(0))
+        count = _dm_macos_poll(self.handle, i32(wait_ms), events, i32(32))
+        if count < i32(0): return False
+        inp.screen_w = self.client_w()
+        inp.screen_h = self.client_h()
+        i: int = 0
+        while i < int(count):
+            base = i * 8
+            kind = int(events[base])
+            if kind == 1: return False
+            if kind == 2:
+                inp.screen_w = int(events[base + 1])
+                inp.screen_h = int(events[base + 2])
+            elif kind == 3:
+                inp.pointer_move(int(events[base + 1]), int(events[base + 2]))
+            elif kind == 4 or kind == 5:
+                inp.pointer_move(int(events[base + 2]), int(events[base + 3]))
+                inp.pointer_button(int(events[base + 1]), kind == 4)
+            elif kind == 6:
+                inp.wheel(int(events[base + 1]), int(events[base + 2]))
+            elif kind == 7 or kind == 8:
+                inp.modifiers = _mac_modifiers(int(events[base + 2]))
+                key = _mac_key(int(events[base + 1]))
+                if key != 0: inp.key(key, kind == 7)
+            elif kind == 10:
+                if int(events[base + 1]) >= 32 and int(events[base + 1]) <= 126:
+                    inp.text(chr(int(events[base + 1])))
+            elif kind == 9:
+                inp.focused = events[base + 1] != i32(0)
+                inp.push_event(DUI_EV_FOCUS, int(events[base + 1]), 0, 0)
+            i += 1
+        return True
+
+    def present(self, fb: UiFramebuffer):
+        if self.handle != 0: _dm_macos_present(self.handle, fb.pix, i32(fb.w), i32(fb.h))
+
+    def render_and_present(self, fb: UiFramebuffer, draw: UiDrawList) -> bool:
+        width = self.client_w()
+        height = self.client_h()
+        if self.handle == 0 or width <= 0 or height <= 0: return False
+        if fb.w != width or fb.h != height: fb.resize(width, height)
+        dui_render(fb, draw)
+        self.present(fb)
+        return True

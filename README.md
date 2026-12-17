@@ -38,6 +38,11 @@ facade). It emits semantic HTML/CSS and keeps ordinary links/forms usable when
 scripting is disabled. Realtime browser behavior still requires an explicitly
 enabled enhancement or the WASM browser host.
 
+See [the web boundary contract](daomaiui/docs/web-boundary.md): Tigr owns the
+router's state and rendering, while a deliberately small browser host remains
+necessary for DOM, events, fetch and WebSocket integration. The MCP inspector is
+debug-only and is not a production browser transport.
+
 ## Quick start
 
 ```tigr

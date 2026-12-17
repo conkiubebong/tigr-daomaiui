@@ -60,6 +60,13 @@ present, are interoperability tests only. Web pages can use
 ordinary retry link without JavaScript while reporting uncaught browser errors
 and offline retry state when enhancement is enabled.
 
+For least-privilege debug sessions, `TOKEN` may be a scoped policy such as
+`inspect=tree-secret;capture=shot-secret;interact=input-secret;stress=load-secret`.
+The token in the browser URL selects exactly one scope; inspect-only sessions
+cannot click, type or stress the page. A plain token preserves the legacy
+all-capability local-debug behaviour, while production builds still omit the
+entire bridge.
+
 Web bundles can include local flat assets with `page.asset_file(...)`. The
 manifest records deployment files, capability diagnostics, byte sizes and optional SHA-256 integrity;
 external icon/font URLs remain application-owned and are never copied blindly.

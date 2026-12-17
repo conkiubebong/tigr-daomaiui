@@ -13,7 +13,8 @@ out, handles input and draws.
 - Zero-JS CSS keyframes/transitions with reduced-motion fallback through
   `WebDocument.keyframes(...)` and `WebDocument.motion(...)`.
 - Own text engine with multi-font fallback and the Lucide icon font.
-- A software renderer (headless) and a Win32 window back end.
+- A software renderer (headless), Win32 window back end, Linux X11 adapter and
+  macOS Cocoa adapter.
 - An opt-in [debug inspector](daomaiui/docs/debug-inspector.md) that lets outside tools read the screen.
 - Native and Web MCP replay tools for bounded inspect, accessibility, keyboard,
   touch, drag, wait, deterministic scenario replay and stress testing; all
@@ -105,9 +106,9 @@ the [quick start guide](daomaiui/docs/quick-start.md).
 
 ## Platforms
 
-`windows-x64` (headless core, Win32 window) and `linux-x64` (headless core).
-Details: [Windows](daomaiui/docs/platforms/windows.md),
-[Linux](daomaiui/docs/platforms/linux.md).
+`windows-x64` (headless core, Win32 window), `linux-x64` (X11 window) and
+`macos-arm64`/`macos-x64` (Cocoa window). Details: [Windows](daomaiui/docs/platforms/windows.md),
+[Linux](daomaiui/docs/platforms/linux.md), [macOS](daomaiui/docs/platforms/macos.md).
 
 ## Documentation
 

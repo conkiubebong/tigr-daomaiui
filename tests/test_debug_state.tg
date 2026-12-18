@@ -1,7 +1,7 @@
 """Debug snapshot state of menus, breadcrumb, palette, colour picker, file dialog."""
 
 from daomaiui import Ui, UiInput
-from daomaiui.debug.snapshot import dui_debug_snapshot
+from daomaiui.debug.snapshot import dui_debug_snapshot, dui_debug_events, dui_debug_pick
 from daomaiui.containers.menu import dct_menu_begin, dct_menu_check, dct_menu_end, dct_menu_item
 from daomaiui.containers.menu_bar import dct_menu_bar_begin, dct_menu_bar_end
 from daomaiui.widgets.breadcrumb import dcl_breadcrumb
@@ -141,4 +141,8 @@ _has(snap, '"visible":["')
 _has(snap, '"selected":[]')
 _has(snap, '"view":"details","sort":"name","descending":false')
 _has(snap, '"label":"Name"')
+events = dui_debug_events(ui)
+_has(events, '"frame":')
+pick = dui_debug_pick(ui, 1, 1)
+_has(pick, '"x":1,"y":1')
 print("OK")

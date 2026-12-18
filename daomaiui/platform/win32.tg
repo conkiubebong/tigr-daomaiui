@@ -55,6 +55,7 @@
 # one of the Win32 functions below itself must use the same signature.
 
 import fs as dui_win32_fs
+import mem
 from daomaiui.core.types import UiInput, UiOutput, UiDrawList, DUI_EV_WHEEL, DUI_EV_KEY_DOWN, DUI_EV_FOCUS, DUI_BTN_PRIMARY, DUI_BTN_SECONDARY, DUI_BTN_MIDDLE, DUI_MOD_SHIFT, DUI_MOD_CTRL, DUI_MOD_ALT, DUI_MOD_CMD, DUI_KEY_TAB, DUI_KEY_ENTER, DUI_KEY_SPACE, DUI_KEY_ESCAPE, DUI_KEY_BACKSPACE, DUI_KEY_DELETE, DUI_KEY_LEFT, DUI_KEY_RIGHT, DUI_KEY_UP, DUI_KEY_DOWN, DUI_KEY_HOME, DUI_KEY_END, DUI_KEY_PAGE_UP, DUI_KEY_PAGE_DOWN, DUI_KEY_F1, DUI_KEY_F13, DUI_KEY_SEMICOLON, DUI_KEY_EQUALS, DUI_KEY_COMMA, DUI_KEY_MINUS, DUI_KEY_PERIOD, DUI_KEY_SLASH, DUI_KEY_BACKTICK, DUI_KEY_LBRACKET, DUI_KEY_BACKSLASH, DUI_KEY_RBRACKET, DUI_KEY_QUOTE, DUI_CURSOR_ARROW, DUI_CURSOR_HAND, DUI_CURSOR_TEXT, DUI_CURSOR_RESIZE_H, DUI_CURSOR_RESIZE_V, DUI_CURSOR_NONE, DUI_CURSOR_RESIZE_NWSE, DUI_CURSOR_RESIZE_NESW, DUI_CURSOR_GRAB, DUI_CURSOR_GRABBING, DUI_CURSOR_NOT_ALLOWED, DUI_CURSOR_MOVE, DUI_CURSOR_COPY, DUI_CURSOR_HELP
 from daomaiui.render.raster import UiFramebuffer, dui_render
 from daomaiui.text.font_registry import dui_fonts_load_bytes
@@ -140,11 +141,11 @@ def memcpy(dst: list[i32], src: int, n: int) -> int:
     pass
 
 @extern("C", dll="kernel32.dll")
-def QueryPerformanceCounter(out: list[int]) -> i32:
+def QueryPerformanceCounter(out: int) -> i32:
     pass
 
 @extern("C", dll="kernel32.dll")
-def QueryPerformanceFrequency(out: list[int]) -> i32:
+def QueryPerformanceFrequency(out: int) -> i32:
     pass
 
 @extern("C", dll="kernel32.dll")
@@ -762,17 +763,21 @@ def dui_win32_wide_buffer(n: int) -> list[u16]:
 
 def dui_win32_ticks() -> int:
     """`QueryPerformanceCounter` ticks."""
-    t: list[int] = [0]
+    t: int = mem.alloc(16)
     QueryPerformanceCounter(t)
-    return t[0]
+    value: int = mem.read_i64(t)
+    mem.free(t)
+    return value
 
 
 def dui_win32_ticks_per_second() -> int:
-    f: list[int] = [0]
+    f: int = mem.alloc(16)
     QueryPerformanceFrequency(f)
-    if f[0] <= 0:
+    value: int = mem.read_i64(f)
+    mem.free(f)
+    if value <= 0:
         return 1
-    return f[0]
+    return value
 
 
 def dui_win32_command_line() -> str:
